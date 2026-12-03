@@ -66,11 +66,14 @@ export default function PaymentsPage() {
   const meta = txResponse?.meta || { currentPage: 1, totalPages: 1 };
   
   const kpis = kpiResponse?.data || {
+    grossAmount: 0,
+    refundedAmount: 0,
     totalAmount: 0,
     pendingAmount: 0,
     successfulCount: "0",
     pendingCount: "0",
     failedCount: "0",
+    refundedCount: "0",
     successRate: 0,
     chartData: [],
     gatewayData: []
@@ -84,7 +87,17 @@ export default function PaymentsPage() {
       header: "Gateway", 
       accessor: (row: any) => <PaymentGatewayBadge gateway={row.gateway} status={row.status.toLowerCase()} /> 
     },
-    { header: "Amount", accessor: "amountStr" as const },
+    { 
+      header: "Amount", 
+      accessor: (row: any) => {
+        const isRefund = row.isRefund || row.status?.toLowerCase() === "refunded" || row.amount < 0;
+        return (
+          <span className={`whitespace-nowrap font-mono ${isRefund ? "font-semibold text-rose-500" : "font-medium text-foreground"}`}>
+            {row.amountStr}
+          </span>
+        );
+      }
+    },
     { 
       header: "Status", 
       accessor: (row: any) => <StatusBadge status={row.status.toLowerCase()} /> 
@@ -245,6 +258,7 @@ export default function PaymentsPage() {
       >
         <option value="" className="bg-surface text-foreground">All Statuses</option>
         <option value="Paid" className="bg-surface text-foreground">Paid</option>
+        <option value="Refunded" className="bg-surface text-foreground">Refunded</option>
         <option value="Pending" className="bg-surface text-foreground">Pending</option>
         <option value="Failed" className="bg-surface text-foreground">Failed</option>
       </select>
@@ -278,15 +292,34 @@ export default function PaymentsPage() {
 
       {activeTab === "Overview" && (
         <div className="flex flex-col gap-8">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <StatCard label="Total Collected" value={`Rs. ${kpis.totalAmount.toLocaleString()}`} trendType="positive" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <StatCard
+              label="Net Collected Revenue"
+              value={`Rs. ${kpis.totalAmount.toLocaleString()}`}
+              trend={(kpis.refundedAmount || 0) > 0 ? `Gross Rs. ${(kpis.grossAmount ?? kpis.totalAmount).toLocaleString()}` : undefined}
+              trendType="positive"
+            />
+            <StatCard
+              label="Total Refunds"
+              value={`-Rs. ${(kpis.refundedAmount || 0).toLocaleString()}`}
+              trend={`${kpis.refundedCount || "0"} refunded`}
+              trendType={(kpis.refundedAmount || 0) > 0 ? "negative" : "neutral"}
+            />
             <StatCard label="Pending Receivables" value={`Rs. ${kpis.pendingAmount.toLocaleString()}`} />
-            <StatCard label="Total Transactions" value={(parseInt(kpis.successfulCount) + parseInt(kpis.pendingCount) + parseInt(kpis.failedCount)).toString()} />
+            <StatCard
+              label="Total Transactions"
+              value={(
+                parseInt(kpis.successfulCount || "0") +
+                parseInt(kpis.pendingCount || "0") +
+                parseInt(kpis.failedCount || "0") +
+                parseInt(kpis.refundedCount || "0")
+              ).toString()}
+            />
             <StatCard label="Success Rate" value={`${kpis.successRate}%`} trendType={kpis.successRate >= 90 ? "positive" : "neutral"} />
           </div>
 
           <div className="bg-surface border border-border rounded-xl p-6 shadow-sm">
-            <h3 className="font-inter font-semibold text-foreground mb-6 text-lg">Revenue Over Time</h3>
+            <h3 className="font-inter font-semibold text-foreground mb-6 text-lg">Net Revenue & Refunds Over Time</h3>
             <div className="h-[350px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={kpis.chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
@@ -299,6 +332,10 @@ export default function PaymentsPage() {
                       <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3}/>
                       <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
                     </linearGradient>
+                    <linearGradient id="colorRefunded" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
+                    </linearGradient>
                   </defs>
                   <XAxis dataKey="date" tick={{fontSize: 12, fill: '#94a3b8'}} axisLine={false} tickLine={false} />
                   <YAxis tickFormatter={(val) => `Rs.${val/1000}k`} tick={{fontSize: 12, fill: '#94a3b8'}} axisLine={false} tickLine={false} />
@@ -309,8 +346,9 @@ export default function PaymentsPage() {
                     itemStyle={{ color: 'var(--foreground)' }}
                   />
                   <Legend iconType="circle" wrapperStyle={{ fontSize: '13px', paddingTop: '10px' }} />
-                  <Area type="monotone" name="Collected Revenue" dataKey="collected" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorCollected)" />
+                  <Area type="monotone" name="Net Collected Revenue" dataKey="collected" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorCollected)" />
                   <Area type="monotone" name="Pending Receivables" dataKey="pending" stroke="#f59e0b" strokeWidth={3} fillOpacity={1} fill="url(#colorPending)" />
+                  <Area type="monotone" name="Refunds Deducted" dataKey="refunded" stroke="#f43f5e" strokeWidth={2} fillOpacity={1} fill="url(#colorRefunded)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -334,7 +372,7 @@ export default function PaymentsPage() {
             keyExtractor={(row) => row.id}
             onRowClick={(row) => router.push(`/admin/payments/${row.id}`)}
             pagination={{ 
-              currentPage: meta.page, 
+              currentPage: meta.page || page, 
               totalPages: meta.totalPages || 1,
               onPageChange: (newPage) => setPage(newPage)
             }}
@@ -384,7 +422,8 @@ export default function PaymentsPage() {
                     <tr className="bg-background border-b border-border">
                       <th className="py-3 px-6 text-xs font-semibold text-muted uppercase tracking-wider">Gateway</th>
                       <th className="py-3 px-6 text-xs font-semibold text-muted uppercase tracking-wider text-right">Transactions</th>
-                      <th className="py-3 px-6 text-xs font-semibold text-muted uppercase tracking-wider text-right">Collected Value</th>
+                      <th className="py-3 px-6 text-xs font-semibold text-muted uppercase tracking-wider text-right">Refunds</th>
+                      <th className="py-3 px-6 text-xs font-semibold text-muted uppercase tracking-wider text-right">Net Collected</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -395,12 +434,15 @@ export default function PaymentsPage() {
                           {entry.name}
                         </td>
                         <td className="py-4 px-6 text-sm text-muted text-right">{entry.transactions}</td>
+                        <td className="py-4 px-6 text-sm font-mono text-rose-500 text-right">
+                          {(entry.refundedValue || 0) > 0 ? `-Rs. ${Number(entry.refundedValue).toLocaleString()}` : "Rs. 0"}
+                        </td>
                         <td className="py-4 px-6 text-sm font-medium text-foreground text-right">Rs. {entry.value.toLocaleString()}</td>
                       </tr>
                     ))}
                     {kpis.gatewayData.length === 0 && (
                       <tr>
-                        <td colSpan={3} className="py-8 text-center text-sm text-muted">No data available</td>
+                        <td colSpan={4} className="py-8 text-center text-sm text-muted">No data available</td>
                       </tr>
                     )}
                   </tbody>

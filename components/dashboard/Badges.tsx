@@ -14,9 +14,9 @@ export function StatusBadge({ label, status, variant, icon, dot = true }: BadgeP
   // Infer variant if not provided
   const resolvedVariant = variant || (() => {
     const s = (status || label || '').toLowerCase();
-    if (['paid', 'completed', 'delivered', 'active', 'operational', 'success', 'refunded'].includes(s)) return 'success';
+    if (['paid', 'completed', 'delivered', 'active', 'operational', 'success'].includes(s)) return 'success';
     if (['pending', 'processing', 'in_transit', 'transit', 'awaiting item', 'inspecting', 'requested'].includes(s)) return 'warning';
-    if (['failed', 'cancelled', 'rejected', 'error', 'inactive', 'maintenance'].includes(s)) return 'error';
+    if (['failed', 'cancelled', 'rejected', 'error', 'inactive', 'maintenance', 'refunded', 'refund'].includes(s)) return 'error';
     if (['info', 'dispatched'].includes(s)) return 'info';
     return 'neutral';
   })();
@@ -68,8 +68,9 @@ export function PaymentGatewayBadge({ gateway, status = 'paid' }: { gateway: str
   } else if (['failed', 'cancelled', 'rejected'].includes(s)) {
     icon = <XCircle size={12} className="text-rose-500" />;
     variant = 'error';
-  } else if (s === 'refunded') {
-    icon = <Undo2 size={12} className="text-muted" />;
+  } else if (s === 'refunded' || s === 'refund') {
+    icon = <Undo2 size={12} className="text-rose-500" />;
+    variant = 'error';
   }
 
   return (
