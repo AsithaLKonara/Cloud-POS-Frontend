@@ -93,7 +93,7 @@ export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 export const resetPasswordSchema = z
   .object({
     email: z.string().email("Please enter a valid email address"),
-    otp: z.string().min(6, "Verification code must be 6 digits"),
+    otp: z.string().trim().regex(/^\d{6}$/, "Verification code must be 6 digits"),
     resetToken: z.string().optional(),
     password: z.string()
       .min(12, "Password must be at least 12 characters")

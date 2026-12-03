@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -31,17 +31,31 @@ import {
 } from "@/lib/validations";
 import { authService } from "@/services/auth.service";
 
+function extractApiError(err: any, fallback: string): string {
+  const data = err?.response?.data;
+  if (typeof data?.message === "string" && data.message) return data.message;
+  if (typeof data?.error === "string" && data.error) return data.error;
+  if (typeof data?.error?.message === "string" && data.error.message) return data.error.message;
+  return fallback;
+}
+
 export default function ForgotPasswordPage() {
   const router = useRouter();
 
   // Step state: 1 = Enter Email, 2 = Enter OTP & New Password, 3 = Success
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [submittedEmail, setSubmittedEmail] = useState<string>("");
-  const [resetToken, setResetToken] = useState<string>("");
-  const [devOtp, setDevOtp] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState<number>(0);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((prev) => Math.max(0, prev - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   // Form for Step 1: Request OTP
   const {
@@ -76,27 +90,30 @@ export default function ForgotPasswordPage() {
     setLoading(true);
 
     try {
-      const res = await authService.forgotPassword(data.email);
+      await authService.forgotPassword(data.email);
       setSubmittedEmail(data.email);
       setResetValue("email", data.email);
-
-      if (res.data?.resetToken) {
-        setResetToken(res.data.resetToken);
-        setResetValue("resetToken", res.data.resetToken);
-      }
-      if (res.data?.otp) {
-        setDevOtp(res.data.otp);
-        // Pre-fill OTP for immediate testing convenience
-        setResetValue("otp", res.data.otp);
-      }
-
+      setResendCooldown(60);
+      setResendMessage(null);
       setStep(2);
     } catch (err: any) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        "Failed to request password reset. Please try again.";
-      setError(msg);
+      setError(extractApiError(err, "Failed to request password reset. Please try again."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!submittedEmail || resendCooldown > 0 || loading) return;
+    setError(null);
+    setResendMessage(null);
+    setLoading(true);
+    try {
+      await authService.forgotPassword(submittedEmail);
+      setResendCooldown(60);
+      setResendMessage("A fresh verification code has been dispatched if the email is registered.");
+    } catch (err: any) {
+      setError(extractApiError(err, "Unable to resend code right now. Please try again later."));
     } finally {
       setLoading(false);
     }
@@ -110,8 +127,7 @@ export default function ForgotPasswordPage() {
     try {
       await authService.resetPassword({
         email: submittedEmail || data.email,
-        resetToken: resetToken || data.resetToken,
-        otp: data.otp,
+        otp: data.otp.trim(),
         newPassword: data.password,
       });
 
@@ -120,11 +136,7 @@ export default function ForgotPasswordPage() {
         router.push("/login");
       }, 2000);
     } catch (err: any) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        "Failed to reset password. Please check your verification code.";
-      setError(msg);
+      setError(extractApiError(err, "Failed to reset password. Please check your verification code."));
     } finally {
       setLoading(false);
     }
@@ -379,21 +391,29 @@ export default function ForgotPasswordPage() {
                   Enter Verification Code
                 </h2>
                 <p className="text-xs sm:text-sm text-[#A5B1AA] mt-1.5 leading-relaxed">
-                  A 6-digit code has been generated for <span className="text-[#F4F5F1] font-medium">{submittedEmail}</span>. Enter it below with your new password.
+                  If an account exists for <span className="text-[#F4F5F1] font-medium">{submittedEmail}</span>, a 6-digit verification code has been sent to that email. Enter the code below with your new password.
                 </p>
               </div>
 
-              {/* Developer OTP Helper Banner for Instant Testing */}
-              {devOtp && (
-                <div className="p-3 mb-4 rounded-xl bg-[#11211B] border border-[#00C987]/30 text-xs flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#00C987]" />
-                    <span className="text-[#A5B1AA]">Development OTP:</span>
-                    <span className="font-mono font-bold text-[#00C987] text-sm tracking-widest">{devOtp}</span>
-                  </div>
-                  <span className="text-[10px] text-[#A5B1AA] uppercase">Pre-filled</span>
+              {resendMessage && (
+                <div className="p-3 mb-4 rounded-xl bg-[#11211B] border border-[#00C987]/30 text-xs text-[#00C987] flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{resendMessage}</span>
                 </div>
               )}
+
+              <div className="mb-4 flex items-center justify-between text-xs text-[#A5B1AA]">
+                <span>Didn&apos;t receive the code? Check spam or resend.</span>
+                <button
+                  type="button"
+                  id="resendOtpBtn"
+                  disabled={resendCooldown > 0 || loading}
+                  onClick={handleResendCode}
+                  className="font-semibold text-[#00C987] hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend code"}
+                </button>
+              </div>
 
               {/* Error Banner */}
               {error && (
