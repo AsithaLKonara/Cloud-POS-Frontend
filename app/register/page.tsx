@@ -33,6 +33,7 @@ import {
 import { registerSchema, RegisterFormData } from "@/lib/validations";
 import { useAuthStore } from "@/store/auth.store";
 import { generateDeviceFingerprint } from "@/lib/fingerprint";
+import { TurnstileField } from "@/components/common/TurnstileField";
 
 const BUSINESS_ARCHETYPES = [
   { id: "RETAIL", label: "Retail & Apparel", icon: ShoppingBag, color: "text-[#42C0C8]" },
@@ -52,6 +53,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [selectedArchetype, setSelectedArchetype] = useState<string>("RETAIL");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   const {
     register,
@@ -84,6 +86,7 @@ export default function RegisterPage() {
       const result = await registerAction({
         ...data,
         businessType: selectedArchetype,
+        turnstileToken: turnstileToken || undefined,
         deviceFingerprint,
       });
 
@@ -441,6 +444,8 @@ export default function RegisterPage() {
                 <p className="text-red-400 text-xs mt-1 font-medium">{errors.password.message}</p>
               )}
             </div>
+
+            <TurnstileField onVerify={setTurnstileToken} />
 
             {/* Submit Button */}
             <button

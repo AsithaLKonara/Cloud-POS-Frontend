@@ -32,6 +32,11 @@ import {
 import { loginSchema, LoginFormData } from "@/lib/validations";
 import { useAuthStore } from "@/store/auth.store";
 import { generateDeviceFingerprint } from "@/lib/fingerprint";
+import { TurnstileField } from "@/components/common/TurnstileField";
+
+const SHOW_DEMO_ACCOUNTS =
+  process.env.NODE_ENV !== "production" ||
+  process.env.NEXT_PUBLIC_ENABLE_DEMO_ACCOUNTS === "true";
 
 interface MultiTenantDevAccount {
   role: string;
@@ -129,6 +134,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedEmail, setSelectedEmail] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -163,6 +169,7 @@ export default function LoginPage() {
       const deviceFingerprint = await generateDeviceFingerprint();
       const result = await loginAction({
         ...data,
+        turnstileToken: turnstileToken || undefined,
         deviceFingerprint,
       });
 
@@ -473,6 +480,8 @@ export default function LoginPage() {
               )}
             </div>
 
+            <TurnstileField onVerify={setTurnstileToken} />
+
             {/* Submit Button */}
             <button
               type="submit"
@@ -494,8 +503,9 @@ export default function LoginPage() {
           </form>
 
           {/* =========================================================================
-              MULTI-TENANCY SEEDED CREDENTIALS: 1-Click Instant Auto-Fill
+              MULTI-TENANCY SEEDED CREDENTIALS: 1-Click Instant Auto-Fill (Non-Prod Only)
               ========================================================================= */}
+          {SHOW_DEMO_ACCOUNTS && (
           <div className="mt-8 pt-6 border-t border-[#26322C]">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F4F5F1]">
@@ -563,6 +573,7 @@ export default function LoginPage() {
               })}
             </div>
           </div>
+          )}
         </div>
 
         {/* Footer info */}
