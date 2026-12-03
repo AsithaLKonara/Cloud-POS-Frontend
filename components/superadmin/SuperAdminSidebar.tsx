@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -26,6 +26,7 @@ import {
   Megaphone,
   MessageSquare,
   LifeBuoy,
+  Search,
 } from "lucide-react";
 import { useAuthStore } from "@/store/auth.store";
 
@@ -47,10 +48,31 @@ export default function SuperAdminSidebar({
   const { user, logout } = useAuthStore();
   const [showPromoCard, setShowPromoCard] = useState(true);
   const [mounted, setMounted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const matchesSearch = (label: string, ...keywords: string[]) => {
+    if (!normalizedQuery) return true;
+    if (label.toLowerCase().includes(normalizedQuery)) return true;
+    return keywords.some((k) => k.toLowerCase().includes(normalizedQuery));
+  };
 
   const getInitials = (name?: string | null) => {
     if (!name) return "SA";
@@ -94,13 +116,53 @@ export default function SuperAdminSidebar({
         )}
       </div>
 
+      {/* Search Bar */}
+      <div className="px-3 pt-3 pb-2 border-b border-[#1C2025] shrink-0">
+        <div className="relative flex items-center">
+          <Search size={13} className="absolute left-2.5 text-zinc-500 pointer-events-none" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setSearchQuery("");
+                searchInputRef.current?.blur();
+              }
+            }}
+            placeholder="Search platform..."
+            aria-label="Search platform sidebar"
+            data-testid="superadmin-sidebar-search-input"
+            className="w-full h-8 pl-8 pr-11 rounded-lg bg-[#121418] border border-[#22262E] text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-violet-500/60 transition-all"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute right-2 p-0.5 text-zinc-500 hover:text-zinc-200"
+            >
+              <X size={12} />
+            </button>
+          ) : (
+            <kbd className="absolute right-2 px-1 py-0.5 text-[9px] font-mono text-zinc-500 bg-[#181B20] border border-[#262A34] rounded pointer-events-none">
+              ⌘K
+            </kbd>
+          )}
+        </div>
+      </div>
+
       {/* Nav Content */}
       <div className="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-6 scrollbar-thin">
         {/* Dashboards Section */}
+        {(matchesSearch("Dashboard 1 (Overview)", "home", "kpi", "overview") ||
+          matchesSearch("Dashboard 2 (Tenants)", "tenants", "organizations", "merchants")) && (
         <div className="flex flex-col gap-1">
           <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             Dashboards
           </div>
+          {matchesSearch("Dashboard 1 (Overview)", "home", "kpi", "overview") && (
           <button
             onClick={() => setActiveTab("overview")}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -112,6 +174,8 @@ export default function SuperAdminSidebar({
             <LayoutDashboard size={15} className={activeTab === "overview" ? "text-white" : "text-zinc-500"} />
             <span>Dashboard 1 (Overview)</span>
           </button>
+          )}
+          {matchesSearch("Dashboard 2 (Tenants)", "tenants", "organizations", "merchants") && (
           <button
             onClick={() => setActiveTab("tenants")}
             className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -128,13 +192,26 @@ export default function SuperAdminSidebar({
               {tenantCount}
             </span>
           </button>
+          )}
         </div>
+        )}
 
         {/* Platform Apps Section */}
+        {(matchesSearch("Subscriptions (LKR)", "billing", "plans") ||
+          matchesSearch("Platform SaaS P&L", "pnl", "revenue", "financials") ||
+          matchesSearch("Cluster Telemetry", "health", "server", "cpu") ||
+          matchesSearch("Feature Flags & Overrides", "tiers", "permissions") ||
+          matchesSearch("Security & Global Audit", "logs", "security") ||
+          matchesSearch("Dunning & Delinquency", "overdue", "invoices") ||
+          matchesSearch("Broadcast Notices", "announcements", "alerts") ||
+          matchesSearch("WhatsApp CRM & Sales Hub", "whatsapp", "crm", "ai") ||
+          matchesSearch("Support & Helpdesk", "tickets", "sla") ||
+          matchesSearch("Disaster Recovery & Storage", "backups", "snapshots")) && (
         <div className="flex flex-col gap-1">
           <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             Platform Apps
           </div>
+          {matchesSearch("Subscriptions (LKR)", "billing", "plans") && (
           <button
             onClick={() => setActiveTab("subscriptions")}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -146,7 +223,9 @@ export default function SuperAdminSidebar({
             <CreditCard size={15} className={activeTab === "subscriptions" ? "text-white" : "text-zinc-500"} />
             <span>Subscriptions (LKR)</span>
           </button>
+          )}
 
+          {matchesSearch("Platform SaaS P&L", "pnl", "revenue", "financials") && (
           <button
             onClick={() => setActiveTab("financials")}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -158,7 +237,9 @@ export default function SuperAdminSidebar({
             <BarChart3 size={15} className={activeTab === "financials" ? "text-white" : "text-zinc-500"} />
             <span>Platform SaaS P&L</span>
           </button>
+          )}
 
+          {matchesSearch("Cluster Telemetry", "health", "server", "cpu") && (
           <button
             onClick={() => setActiveTab("telemetry")}
             className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -173,7 +254,9 @@ export default function SuperAdminSidebar({
             </div>
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           </button>
+          )}
 
+          {matchesSearch("Feature Flags & Overrides", "tiers", "permissions") && (
           <button
             onClick={() => setActiveTab("features")}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -185,7 +268,9 @@ export default function SuperAdminSidebar({
             <Cpu size={15} className={activeTab === "features" ? "text-white" : "text-zinc-500"} />
             <span>Feature Flags & Overrides</span>
           </button>
+          )}
 
+          {matchesSearch("Security & Global Audit", "logs", "security") && (
           <button
             onClick={() => setActiveTab("audit")}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -197,7 +282,9 @@ export default function SuperAdminSidebar({
             <ShieldCheck size={15} className={activeTab === "audit" ? "text-white" : "text-zinc-500"} />
             <span>Security & Global Audit</span>
           </button>
+          )}
 
+          {matchesSearch("Dunning & Delinquency", "overdue", "invoices") && (
           <button
             onClick={() => setActiveTab("dunning")}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -209,7 +296,9 @@ export default function SuperAdminSidebar({
             <AlertTriangle size={15} className={activeTab === "dunning" ? "text-white" : "text-zinc-500"} />
             <span>Dunning & Delinquency</span>
           </button>
+          )}
 
+          {matchesSearch("Broadcast Notices", "announcements", "alerts") && (
           <button
             data-testid="tab-announcements"
             onClick={() => setActiveTab("announcements")}
@@ -222,7 +311,9 @@ export default function SuperAdminSidebar({
             <Megaphone size={15} className={activeTab === "announcements" ? "text-white" : "text-zinc-500"} />
             <span>Broadcast Notices</span>
           </button>
+          )}
 
+          {matchesSearch("WhatsApp CRM & Sales Hub", "whatsapp", "crm", "ai") && (
           <button
             data-testid="tab-whatsapp-hub"
             onClick={() => setActiveTab("whatsapp-hub")}
@@ -235,7 +326,9 @@ export default function SuperAdminSidebar({
             <MessageSquare size={15} className={activeTab === "whatsapp-hub" ? "text-emerald-400" : "text-zinc-500"} />
             <span>WhatsApp CRM & Sales Hub</span>
           </button>
+          )}
 
+          {matchesSearch("Support & Helpdesk", "tickets", "sla") && (
           <button
             data-testid="tab-support-tickets"
             onClick={() => setActiveTab("support-tickets")}
@@ -253,7 +346,9 @@ export default function SuperAdminSidebar({
               SLA
             </span>
           </button>
+          )}
 
+          {matchesSearch("Disaster Recovery & Storage", "backups", "snapshots") && (
           <button
             data-testid="tab-disaster-recovery"
             onClick={() => setActiveTab("backups")}
@@ -266,9 +361,12 @@ export default function SuperAdminSidebar({
             <Database size={15} className={activeTab === "backups" ? "text-white" : "text-zinc-500"} />
             <span>Disaster Recovery & Storage</span>
           </button>
+          )}
         </div>
+        )}
 
         {/* System & Pages Section */}
+        {!normalizedQuery && (
         <div className="flex flex-col gap-1">
           <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
             System & Tools
@@ -307,6 +405,7 @@ export default function SuperAdminSidebar({
             <ChevronRight size={13} className="text-zinc-600" />
           </Link>
         </div>
+        )}
 
         {/* Promo / Platform Status Card */}
         {showPromoCard && (

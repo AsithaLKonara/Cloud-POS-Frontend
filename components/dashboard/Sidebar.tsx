@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth.store";
 import { useCurrentTenant } from "@/hooks/useTenantSettings";
 import {
@@ -43,6 +43,7 @@ import {
   Lock,
   ShieldCheck,
   LifeBuoy,
+  Search,
 } from "lucide-react";
 
 interface NavItem {
@@ -52,6 +53,7 @@ interface NavItem {
   permission?: string | string[];
   requiredTier?: "STARTER" | "GROWTH" | "ENTERPRISE";
   featureKey?: string;
+  keywords?: string[];
 }
 
 const TIER_ORDER: Record<string, number> = {
@@ -72,10 +74,13 @@ const isTierMet = (currentTier: string | undefined, requiredTier: string | undef
 
 export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boolean; setIsOpen?: (v: boolean) => void; session?: any }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { user, hasPermission, hasRole, isSuperAdmin, isAdmin, isTenantAdmin } = useAuthStore();
   const { data: tenant } = useCurrentTenant();
   const [mounted, setMounted] = useState(false);
   const [cachedUser, setCachedUser] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -85,6 +90,19 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
         if (raw) setCachedUser(JSON.parse(raw));
       } catch (e) {}
     }
+  }, []);
+
+  // Global Cmd+K / Ctrl+K shortcut to focus sidebar search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
   const effectiveUser = user || session?.user || cachedUser;
@@ -111,67 +129,67 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
       label: "Overview",
       items: [
         ...(isBranchUser
-          ? [{ name: "Branch Dashboard", icon: LayoutDashboard, href: "/branch-admin", permission: "pos:sales_mode" }]
-          : [{ name: "Executive Dashboard", icon: LayoutDashboard, href: "/admin", permission: "reports:view_financial" }]
+          ? [{ name: "Branch Dashboard", icon: LayoutDashboard, href: "/branch-admin", permission: "pos:sales_mode", keywords: ["home", "kpi", "overview", "branch"] }]
+          : [{ name: "Executive Dashboard", icon: LayoutDashboard, href: "/admin", permission: "reports:view_financial", keywords: ["home", "kpi", "overview", "summary"] }]
         ),
-        { name: "Executive P&L Statement", icon: BarChart3, href: "/admin/reports/pnl", permission: "reports:view_financial" },
-        { name: "Analytics & Reports", icon: FileText, href: "/admin/reports", permission: ["reports:view_dashboard", "reports:view_financial"] },
-        { name: "AI Support Copilot", icon: Sparkles, href: "/admin/ai-assistant", permission: ["reports:view_dashboard", "system:platform_settings"], featureKey: "GEMINI_AI_COPILOT" },
+        { name: "Executive P&L Statement", icon: BarChart3, href: "/admin/reports/pnl", permission: "reports:view_financial", keywords: ["profit", "loss", "income", "expenses", "revenue"] },
+        { name: "Analytics & Reports", icon: FileText, href: "/admin/reports", permission: ["reports:view_dashboard", "reports:view_financial"], keywords: ["charts", "sales", "export", "bi"] },
+        { name: "AI Support Copilot", icon: Sparkles, href: "/admin/ai-assistant", permission: ["reports:view_dashboard", "system:platform_settings"], featureKey: "GEMINI_AI_COPILOT", keywords: ["gemini", "assistant", "rag", "chat"] },
       ],
     },
     {
       label: "Finance & ERP",
       items: [
-        { name: "General Ledger", icon: Scale, href: "/admin/erp/general-ledger", permission: ["reports:view_financial", "reports:view_dashboard"], requiredTier: "GROWTH", featureKey: "ERP_GENERAL_LEDGER" },
-        { name: "AP & AR Aging", icon: Clock, href: "/admin/erp/aging", permission: ["reports:view_financial", "reports:view_dashboard"], requiredTier: "GROWTH", featureKey: "ERP_GENERAL_LEDGER" },
-        { name: "Stocktaking", icon: Boxes, href: "/admin/erp/stocktaking", permission: ["inventory:view_stock", "inventory:adjust_stock"], requiredTier: "GROWTH", featureKey: "ADVANCED_STOCKTAKING" },
+        { name: "General Ledger", icon: Scale, href: "/admin/erp/general-ledger", permission: ["reports:view_financial", "reports:view_dashboard"], requiredTier: "GROWTH", featureKey: "ERP_GENERAL_LEDGER", keywords: ["accounting", "coa", "journal", "ledger", "balance"] },
+        { name: "AP & AR Aging", icon: Clock, href: "/admin/erp/aging", permission: ["reports:view_financial", "reports:view_dashboard"], requiredTier: "GROWTH", featureKey: "ERP_GENERAL_LEDGER", keywords: ["receivable", "payable", "credit", "overdue", "dunning"] },
+        { name: "Stocktaking", icon: Boxes, href: "/admin/erp/stocktaking", permission: ["inventory:view_stock", "inventory:adjust_stock"], requiredTier: "GROWTH", featureKey: "ADVANCED_STOCKTAKING", keywords: ["audit", "count", "reconcile", "variance"] },
       ],
     },
     {
       label: "Retail & POS",
       items: [
-        { name: "POS Terminal", icon: MonitorSmartphone, href: "/pos", permission: "pos:sales_mode" },
+        { name: "POS Terminal", icon: MonitorSmartphone, href: "/pos", permission: "pos:sales_mode", keywords: ["cashier", "checkout", "register", "billing", "sale"] },
         ...(!isBranchUser
-          ? [{ name: "Branch Operations", icon: Store, href: "/branch-admin", permission: "pos:sales_mode" }]
+          ? [{ name: "Branch Operations", icon: Store, href: "/branch-admin", permission: "pos:sales_mode", keywords: ["outlet", "shift", "manager"] }]
           : []
         ),
-        { name: "POS Sales & Orders", icon: ShoppingCart, href: "/admin/orders", permission: "orders:view" },
-        { name: "Returns & Exchanges", icon: RotateCcw, href: "/admin/returns", permission: "returns:view" },
-        { name: "Cash & Payments", icon: CreditCard, href: "/admin/payments", permission: "payments:view_transactions" },
+        { name: "POS Sales & Orders", icon: ShoppingCart, href: "/admin/orders", permission: "orders:view", keywords: ["invoices", "receipts", "dispatch", "orders"] },
+        { name: "Returns & Exchanges", icon: RotateCcw, href: "/admin/returns", permission: "returns:view", keywords: ["refund", "rma", "exchange", "credit note"] },
+        { name: "Cash & Payments", icon: CreditCard, href: "/admin/payments", permission: "payments:view_transactions", keywords: ["transactions", "refunds", "lankaqr", "koko", "card"] },
       ],
     },
     {
       label: "Inventory & Outlets",
       items: [
-        { name: "Branch Stock", icon: ArchiveRestore, href: "/admin/inventory", permission: "inventory:view_stock" },
-        { name: "Branches & Outlets", icon: Store, href: "/admin/branches", permission: "branches:view" },
+        { name: "Branch Stock", icon: ArchiveRestore, href: "/admin/inventory", permission: "inventory:view_stock", keywords: ["stock", "barcode", "transfer", "batches", "warehouse"] },
+        { name: "Branches & Outlets", icon: Store, href: "/admin/branches", permission: "branches:view", keywords: ["locations", "stores", "terminals"] },
       ],
     },
     {
       label: "Catalog & Pricing",
       items: [
-        { name: "Products & Items", icon: Box, href: "/admin/products", permission: "products:view" },
-        { name: "Categories & Tags", icon: Tags, href: "/admin/categories", permission: ["categories:manage", "products:view"] },
+        { name: "Products & Items", icon: Box, href: "/admin/products", permission: "products:view", keywords: ["sku", "variants", "catalog", "price", "barcodes"] },
+        { name: "Categories & Tags", icon: Tags, href: "/admin/categories", permission: ["categories:manage", "products:view"], keywords: ["collections", "taxonomy", "groups"] },
       ],
     },
     {
       label: "CRM & Accounts",
       items: [
-        { name: "Customers & Accounts", icon: Users, href: "/admin/customers", permission: "customers:view" },
-        { name: "WhatsApp CRM Inbox", icon: MessageSquare, href: "/admin/crm/inbox", permission: "customers:view" },
-        { name: "Warranty & Repairs", icon: ShieldCheck, href: "/admin/warranty", permission: "orders:view" },
-        { name: "Support & Helpdesk", icon: LifeBuoy, href: "/admin/support" },
+        { name: "Customers & Accounts", icon: Users, href: "/admin/customers", permission: "customers:view", keywords: ["clients", "loyalty", "credit", "directory"] },
+        { name: "WhatsApp CRM Inbox", icon: MessageSquare, href: "/admin/crm/inbox", permission: "customers:view", keywords: ["chat", "messages", "campaigns", "meta"] },
+        { name: "Warranty & Repairs", icon: ShieldCheck, href: "/admin/warranty", permission: "orders:view", keywords: ["claims", "serial", "service", "job sheet"] },
+        { name: "Support & Helpdesk", icon: LifeBuoy, href: "/admin/support", keywords: ["tickets", "issues", "sla", "help"] },
       ],
     },
     {
       label: "System & Settings",
       items: [
-        { name: "Tenant Settings", icon: Settings, href: "/admin/settings", permission: "system:platform_settings" },
-        { name: "External Integrations", icon: Cpu, href: "/admin/settings/integrations", permission: "system:platform_settings", requiredTier: "GROWTH", featureKey: "KOKO_PAYMENT_GATEWAY" },
-        { name: "Headless Developer API", icon: KeyRound, href: "/admin/settings/developer-api", permission: "system:platform_settings", requiredTier: "ENTERPRISE", featureKey: "HEADLESS_DEVELOPER_API" },
-        { name: "Access Control (RBAC)", icon: Shield, href: "/admin/system/roles", permission: ["system:manage_roles", "system:manage_users"] },
-        { name: "Staff Management", icon: UserCog, href: "/admin/system/users", permission: "system:manage_users" },
-        { name: "Audit Trail", icon: FileText, href: "/admin/system/audit", permission: "system:view_audit_logs" },
+        { name: "Tenant Settings", icon: Settings, href: "/admin/settings", permission: "system:platform_settings", keywords: ["store", "branding", "subscription", "preferences"] },
+        { name: "External Integrations", icon: Cpu, href: "/admin/settings/integrations", permission: "system:platform_settings", requiredTier: "GROWTH", featureKey: "KOKO_PAYMENT_GATEWAY", keywords: ["webhooks", "whatsapp", "koko", "fardar", "payment"] },
+        { name: "Headless Developer API", icon: KeyRound, href: "/admin/settings/developer-api", permission: "system:platform_settings", requiredTier: "ENTERPRISE", featureKey: "HEADLESS_DEVELOPER_API", keywords: ["tokens", "api keys", "sdk", "docs"] },
+        { name: "Access Control (RBAC)", icon: Shield, href: "/admin/system/roles", permission: ["system:manage_roles", "system:manage_users"], keywords: ["roles", "permissions", "security"] },
+        { name: "Staff Management", icon: UserCog, href: "/admin/system/users", permission: "system:manage_users", keywords: ["employees", "cashiers", "accounts", "users"] },
+        { name: "Audit Trail", icon: FileText, href: "/admin/system/audit", permission: "system:view_audit_logs", keywords: ["logs", "history", "compliance"] },
       ],
     },
   ];
@@ -210,6 +228,27 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
       items: group.items.filter((item) => checkPermission(item.permission, item.href)),
     }))
     .filter((group) => group.items.length > 0);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredGroups = useMemo(() => {
+    if (!normalizedQuery) return visibleGroups;
+    return visibleGroups
+      .map((group) => {
+        const groupMatches = group.label.toLowerCase().includes(normalizedQuery);
+        const matchingItems = groupMatches
+          ? group.items
+          : group.items.filter((item) => {
+              const nameMatch = item.name.toLowerCase().includes(normalizedQuery);
+              const hrefMatch = item.href.toLowerCase().includes(normalizedQuery);
+              const kwMatch = item.keywords?.some((kw) => kw.toLowerCase().includes(normalizedQuery));
+              return nameMatch || hrefMatch || kwMatch;
+            });
+        return { ...group, items: matchingItems };
+      })
+      .filter((group) => group.items.length > 0);
+  }, [visibleGroups, normalizedQuery]);
+
+  const firstFilteredMatch = filteredGroups[0]?.items[0] || null;
 
   // Compute the single best-matching active navigation item
   const allNavItems = React.useMemo(() => visibleGroups.flatMap((group) => group.items), [visibleGroups]);
@@ -287,9 +326,57 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
         )}
       </div>
 
+      {/* Sidebar Feature Search Bar */}
+      <div className="px-3 pt-3 pb-2 border-b border-border/60 shrink-0 bg-surface">
+        <div className="relative flex items-center">
+          <Search
+            size={14}
+            className="absolute left-2.5 text-muted pointer-events-none"
+          />
+          <input
+            ref={searchInputRef}
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setSearchQuery("");
+                searchInputRef.current?.blur();
+              } else if (e.key === "Enter" && normalizedQuery && firstFilteredMatch) {
+                e.preventDefault();
+                router.push(firstFilteredMatch.href);
+                setIsOpen?.(false);
+              }
+            }}
+            placeholder="Search features..."
+            aria-label="Search sidebar features"
+            data-testid="sidebar-search-input"
+            className="w-full h-8 pl-8 pr-12 rounded-lg bg-background border border-border text-xs text-foreground placeholder:text-muted/70 focus:outline-none focus:border-amber-500/60 focus:ring-1 focus:ring-amber-500/30 transition-all font-inter"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                searchInputRef.current?.focus();
+              }}
+              data-testid="sidebar-search-clear"
+              aria-label="Clear sidebar search"
+              className="absolute right-2 p-0.5 rounded text-muted hover:text-foreground hover:bg-surface transition-colors"
+            >
+              <X size={13} />
+            </button>
+          ) : (
+            <kbd className="absolute right-2 px-1.5 py-0.5 text-[9px] font-mono font-semibold text-muted/80 bg-surface border border-border rounded pointer-events-none select-none">
+              ⌘K
+            </kbd>
+          )}
+        </div>
+      </div>
+
       {/* Navigation (Permanently Expanded Categories with SaaS Tier Badges) */}
-      <div className="flex-1 overflow-y-auto py-4 px-3 flex flex-col gap-4 scrollbar-thin">
-        {mounted && userIsPlatformSuper && (
+      <div className="flex-1 overflow-y-auto py-3 px-3 flex flex-col gap-4 scrollbar-thin">
+        {mounted && userIsPlatformSuper && !normalizedQuery && (
           <div className="mb-1">
             <Link
               href="/superadmin"
@@ -309,7 +396,28 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
           </div>
         )}
 
-        {visibleGroups.map((group, idx) => {
+        {filteredGroups.length === 0 ? (
+          <div
+            data-testid="sidebar-search-empty"
+            className="flex flex-col items-center justify-center text-center py-8 px-3 gap-2"
+          >
+            <Search size={20} className="text-muted/50" />
+            <p className="text-xs font-medium text-muted">
+              No features matching <span className="text-foreground font-semibold">&ldquo;{searchQuery}&rdquo;</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                searchInputRef.current?.focus();
+              }}
+              className="text-[11px] font-semibold text-amber-500 hover:text-amber-400 underline"
+            >
+              Clear search
+            </button>
+          </div>
+        ) : (
+          filteredGroups.map((group, idx) => {
           return (
             <div key={idx} className="flex flex-col gap-1">
               {/* Category Header Label */}
@@ -365,7 +473,8 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
               </div>
             </div>
           );
-        })}
+          })
+        )}
       </div>
 
       {/* User Profile Footer */}
