@@ -220,22 +220,15 @@
 }
 
 @media print {
-  @page {
-    margin: 0;
-    size: 80mm auto;
-    padding: 0;
-  }
-
   html, body {
     margin: 0;
     padding: 0;
-    width: 80mm;
     height: auto;
     overflow: visible;
     background: #fff;
   }
 
-  body * {
+  body:not(.react-to-print-body) * {
     visibility: hidden;
   }
 
@@ -243,8 +236,11 @@
     display: block !important;
   }
 
-  /* react-to-print overrides — ensures iframes don't hide contents */
-  .react-to-print-content, .react-to-print-content * {
+  /* react-to-print overrides — ensures iframes never hide contents */
+  .react-to-print-body,
+  .react-to-print-body *,
+  .react-to-print-content,
+  .react-to-print-content * {
     visibility: visible !important;
   }
 

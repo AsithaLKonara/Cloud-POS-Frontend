@@ -50,8 +50,13 @@ const WorkshopInvoiceA4 = forwardRef<HTMLDivElement, WorkshopInvoiceProps>((prop
   return (
     <div 
       ref={ref} 
-      className="w-[210mm] min-h-[297mm] bg-white text-stone-900 p-12 font-sans text-xs leading-normal mx-auto box-border"
-      style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
+      data-testid="workshop-invoice-a4"
+      className="react-to-print-content w-full max-w-[210mm] min-h-[268mm] bg-white text-stone-900 p-10 font-sans text-xs leading-normal mx-auto box-border"
+      style={{
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        printColorAdjust: 'exact',
+        WebkitPrintColorAdjust: 'exact',
+      }}
     >
       {/* Header */}
       <div className="flex justify-between items-start border-b-2 border-stone-900 pb-6 mb-6">
@@ -144,10 +149,10 @@ const WorkshopInvoiceA4 = forwardRef<HTMLDivElement, WorkshopInvoiceProps>((prop
                 <td className="py-3 px-3 text-center font-bold text-stone-900">
                   {item.dispensedVolumeLiters ? `${item.dispensedVolumeLiters} L` : itemQty}
                 </td>
-                <td className="py-3 px-3 text-right font-mono text-stone-700">
+                <td className="py-3 px-3 text-right font-mono text-stone-700 whitespace-nowrap">
                   Rs. {itemPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </td>
-                <td className="py-3 px-3 text-right font-mono font-bold text-stone-900">
+                <td className="py-3 px-3 text-right font-mono font-bold text-stone-900 whitespace-nowrap">
                   Rs. {itemTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </td>
               </tr>

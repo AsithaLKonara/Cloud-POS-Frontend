@@ -56,20 +56,43 @@ export default function OrderSuccessModal({
 
   const handleBrowserPrintThermal = useReactToPrint({
     contentRef: thermalRef,
+    bodyClass: "react-to-print-body",
     documentTitle: `Receipt-${orderData?.orderNumber || orderData?.orderId || "POS"}`,
-    pageStyle: `@page { size: 80mm auto; margin: 0; } body { margin: 0; padding: 0; }`,
+    pageStyle: `@page { size: 80mm auto; margin: 0; } html, body { width: 80mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; } body, body * { visibility: visible !important; }`,
   });
 
   const handlePrintA4Invoice = useReactToPrint({
     contentRef: a4InvoiceRef,
+    bodyClass: "react-to-print-body",
     documentTitle: `Invoice-${orderData?.orderNumber || orderData?.orderId || "POS"}`,
-    pageStyle: `@page { size: A4 portrait; margin: 10mm; } body { margin: 0; }`,
+    pageStyle: `
+      @page { size: A4 portrait; margin: 10mm; }
+      @media print {
+        html, body {
+          width: 100% !important;
+          min-width: 100% !important;
+          height: auto !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          background: #ffffff !important;
+          visibility: visible !important;
+        }
+        body * {
+          visibility: visible !important;
+        }
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+      }
+    `,
   });
 
   const receiptProps = {
     orderId: orderData?.orderNumber || orderData?.orderId || `POS-${Date.now()}`,
+    orderNumber: orderData?.orderNumber,
     cashierName: orderData?.cashierName || "Cashier",
-    date: new Date(),
+    date: orderData?.createdAt ? new Date(orderData.createdAt) : new Date(),
     items: orderData?.items || [],
     subtotal: orderData?.subtotal || 0,
     discount: orderData?.discount || 0,
