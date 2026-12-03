@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Search, Package, RotateCcw, CheckCircle2, ChevronRight, X, AlertCircle } from "lucide-react";
 import Image from "next/image";
 import { orderService } from "@/services/order.service";
+import api from "@/services/api";
 import { useGenerateVoucher } from "@/hooks/usePos";
 import { useScanBarcode } from "@/hooks/useProducts";
 import { useAuthStore } from "@/store/auth.store";
@@ -31,8 +32,11 @@ export default function PosReturnsMode({ branchId }: { branchId?: string }) {
     if (searchQuery.length > 3) {
       if (searchQuery.toUpperCase().startsWith("LC-") || searchQuery.toUpperCase().startsWith("POS-")) {
         try {
-          // Search for the exact order number
-          const res = await orderService.getOrders({ search: searchQuery, type: 'POS' });
+          // Search for the exact order number across POS or Online orders
+          const res = await orderService.getOrders({
+            search: searchQuery,
+            ...(searchQuery.toUpperCase().startsWith("POS-") ? { type: "POS" } : {}),
+          });
           if (res.data && res.data.data && res.data.data.length > 0) {
             setLoadedOrder(res.data.data[0]);
             setOrderFound(true);
@@ -98,16 +102,17 @@ export default function PosReturnsMode({ branchId }: { branchId?: string }) {
   };
 
   const calculateRefund = () => {
-    return selectedItems.reduce((sum, item) => sum + item.price, 0);
+    return selectedItems.reduce((sum, item) => sum + item.price * (item.qty || 1), 0);
   };
 
   const handleCompleteReturn = async () => {
     setIsProcessing(true);
     setErrorMsg("");
     try {
+      const effectiveBranchId = branchId || user?.branchId || "";
       if (refundMethod === "STORE_CREDIT") {
         await generateVoucherMutation.mutateAsync({
-          branchId: branchId || "",
+          branchId: effectiveBranchId,
           returnedItems: selectedItems.map(i => ({ variantId: i.variantId || i.id, qty: i.qty })),
           value: calculateRefund(),
           orderId: loadedOrder?.id
@@ -117,9 +122,18 @@ export default function PosReturnsMode({ branchId }: { branchId?: string }) {
         if (loadedOrder) {
           const itemsToReturn = selectedItems.map(i => ({ variantId: i.variantId || i.id, qty: i.qty }));
           await orderService.refundPartialOrder(loadedOrder.id, itemsToReturn, refundMethod);
-        } else {
-          // Unreceipted cash refund just drops state here
-          console.log("Processed unreceipted manual return.");
+        } else if (effectiveBranchId) {
+          // Persist unreceipted POS return as a Manual Return RMA so it appears in Returns & Exchanges
+          await api.post("/returns/manual-bulk", {
+            branchId: effectiveBranchId,
+            items: selectedItems.map((i) => ({
+              variantId: i.variantId || i.id,
+              quantity: i.qty || 1,
+              condition: "GOOD",
+              notes: `POS Unreceipted Return (${refundMethod})`,
+              unitPrice: i.price,
+            })),
+          });
         }
       }
       setIsSuccess(true);
@@ -156,6 +170,7 @@ export default function PosReturnsMode({ branchId }: { branchId?: string }) {
         </div>
 
         {/* Hidden Printable Receipt */}
+        <style>{`@media print { @page { size: 80mm auto; margin: 0; padding: 0; } html, body { width: 80mm; } }`}</style>
         <div className="print-receipt print-only bg-white text-black p-4 font-mono text-sm leading-snug mx-auto">
           <div className="text-center flex flex-col items-center gap-1 mb-4">
             <span className="font-bold text-sm tracking-wider uppercase text-black">

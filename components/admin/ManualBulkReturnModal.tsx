@@ -28,19 +28,20 @@ export default function ManualBulkReturnModal({ onClose, onSuccess }: ManualBulk
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { data: branchesData } = useBranches();
+  const branches: any[] = Array.isArray(branchesData) ? branchesData : (branchesData as any)?.data || [];
   const processMutation = useProcessBulkManualReturns();
 
   useEffect(() => {
     // Auto-select warehouse branch if available
-    if (branchesData && branchesData.length > 0 && !selectedBranchId) {
-      const warehouse = branchesData.find((b: any) => b.type === "WAREHOUSE" || b.name.toLowerCase().includes("warehouse"));
+    if (branches.length > 0 && !selectedBranchId) {
+      const warehouse = branches.find((b: any) => b.type === "WAREHOUSE" || b.name?.toLowerCase().includes("warehouse"));
       if (warehouse) {
         setSelectedBranchId(warehouse.id);
       } else {
-        setSelectedBranchId(branchesData[0].id);
+        setSelectedBranchId(branches[0].id);
       }
     }
-  }, [branchesData]);
+  }, [branches]);
 
   // Keep focus on input for fast scanning
   useEffect(() => {
@@ -174,7 +175,7 @@ export default function ManualBulkReturnModal({ onClose, onSuccess }: ManualBulk
                 className="p-3 border border-border bg-surface-elevated text-foreground rounded-xl font-inter text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
               >
                 <option value="">Select a branch...</option>
-                {branchesData?.map((b: any) => (
+                {branches.map((b: any) => (
                   <option key={b.id} value={b.id}>{b.name} ({b.type})</option>
                 ))}
               </select>

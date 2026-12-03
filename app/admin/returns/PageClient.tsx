@@ -62,10 +62,13 @@ export default function AdminReturnsPage() {
   const returns = data?.returns || [];
   const total = data?.total || 0;
   const totalPages = data?.totalPages || 1;
+  const summary = data?.summary;
 
-  const posCount = returns.filter((r: any) => r.origin === "POS").length;
-  const courierCount = returns.filter((r: any) => r.origin === "COURIER").length;
-  const exchangeCount = returns.filter((r: any) => r.type === "EXCHANGE").length;
+  const posCount = summary?.posCount ?? returns.filter((r: any) => r.origin === "POS").length;
+  const courierCount = summary?.courierCount ?? returns.filter((r: any) => r.origin === "COURIER").length;
+  const exchangeCount = summary?.exchangeCount ?? returns.filter((r: any) => r.type === "EXCHANGE").length;
+  const refundCount = summary?.refundCount ?? returns.filter((r: any) => r.type === "REFUND").length;
+  const totalRefundAmount = summary?.totalRefundAmount ?? returns.reduce((acc: number, r: any) => acc + (Number(r.amount) || 0), 0);
 
   const handleExport = () => {
     if (!returns || returns.length === 0) {
@@ -117,10 +120,19 @@ export default function AdminReturnsPage() {
       />
 
       {/* KPI Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
-          <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-1">Total Returns</p>
-          <p className="text-2xl font-bold text-foreground font-mono">{total}</p>
+          <p className="text-xs font-semibold text-muted uppercase tracking-wider mb-1">Total Returns & Refunds</p>
+          <p className="text-2xl font-bold text-foreground font-mono">{summary?.totalCount ?? total}</p>
+        </div>
+        <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-xs font-semibold text-rose-500 uppercase tracking-wider mb-1">Refunds</p>
+          <p className="text-2xl font-bold text-rose-500 font-mono">{refundCount}</p>
+          <p className="text-[11px] font-mono text-rose-400 mt-0.5">-LKR {totalRefundAmount.toLocaleString()}</p>
+        </div>
+        <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
+          <p className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-1">Exchanges</p>
+          <p className="text-2xl font-bold text-amber-500 font-mono">{exchangeCount}</p>
         </div>
         <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
           <p className="text-xs font-semibold text-violet-500 uppercase tracking-wider mb-1">POS In-Store</p>
@@ -129,10 +141,6 @@ export default function AdminReturnsPage() {
         <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
           <p className="text-xs font-semibold text-sky-500 uppercase tracking-wider mb-1">Courier / Online</p>
           <p className="text-2xl font-bold text-sky-500 font-mono">{courierCount}</p>
-        </div>
-        <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
-          <p className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-1">Exchanges</p>
-          <p className="text-2xl font-bold text-amber-500 font-mono">{exchangeCount}</p>
         </div>
       </div>
 
@@ -231,6 +239,7 @@ export default function AdminReturnsPage() {
                   return (
                     <button
                       key={f}
+                      data-testid={`filter-type-${f}`}
                       onClick={() => { setTypeFilter(f); setPage(1); }}
                       className={`px-3 py-1.5 font-inter text-xs font-medium rounded-lg transition-colors ${
                         typeFilter === f ? "bg-primary text-white" : cfg ? `${cfg.bg} ${cfg.color} border ${cfg.border} hover:opacity-80` : "bg-background text-foreground hover:bg-surface-elevated border border-border"
@@ -292,24 +301,33 @@ export default function AdminReturnsPage() {
                       <td className="py-4 px-6">
                         <input type="checkbox" checked={selectedRMAs.includes(ret.id)} onChange={() => handleSelectOne(ret.id)} className="rounded text-primary focus:ring-primary border-border" />
                       </td>
-                      <td className="py-4 px-2 font-inter font-semibold text-sm text-foreground font-mono">{ret.rmaId}</td>
-                      <td className="py-4 px-4 font-inter text-sm text-primary hover:underline cursor-pointer">
-                        {ret.orderId ? ret.orderId : <span className="text-muted font-medium text-xs uppercase">Manual</span>}
+                      <td className="py-4 px-2 font-inter font-semibold text-sm text-foreground font-mono">
+                        <div>{ret.rmaId}</div>
+                        {ret.reason && (
+                          <div className="text-[11px] font-sans font-normal text-muted truncate max-w-[190px]">{ret.reason}</div>
+                        )}
+                      </td>
+                      <td className="py-4 px-4 font-inter text-sm text-primary whitespace-nowrap">
+                        {ret.orderId ? (
+                          <Link href="/admin/orders" className="hover:underline font-mono text-xs">{ret.orderId}</Link>
+                        ) : (
+                          <span className="text-muted font-medium text-xs uppercase">Manual</span>
+                        )}
                       </td>
                       <td className="py-4 px-4 font-inter text-sm text-foreground">{ret.customer}</td>
-                      <td className="py-4 px-4">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
-                          <OriginIcon size={12} className="text-muted" />
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-md border whitespace-nowrap ${originCfg.bg} ${originCfg.color} ${originCfg.border}`}>
+                          <OriginIcon size={12} />
                           {originCfg.label}
                         </span>
                       </td>
-                      <td className="py-4 px-4">
-                        <span className="inline-flex items-center text-xs font-medium text-muted">
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <span className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-md border whitespace-nowrap ${typeCfg.bg} ${typeCfg.color} ${typeCfg.border}`}>
                           {ret.type === "EXCHANGE" ? "Exchange" : "Refund"}
                         </span>
                       </td>
-                      <td className="py-4 px-4 font-inter text-sm text-muted">{ret.date}</td>
-                      <td className="py-4 px-4">
+                      <td className="py-4 px-4 font-inter text-sm text-muted whitespace-nowrap">{ret.date}</td>
+                      <td className="py-4 px-4 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide">
                           <span className={`w-1.5 h-1.5 rounded-full ${ret.status === "REFUNDED" ? "bg-emerald-500" : ret.status === "REJECTED" ? "bg-rose-500" : "bg-amber-500"}`} />
                           <span className={ret.status === "REFUNDED" ? "text-emerald-500" : ret.status === "REJECTED" ? "text-rose-500" : "text-amber-500"}>
@@ -317,7 +335,7 @@ export default function AdminReturnsPage() {
                           </span>
                         </span>
                       </td>
-                      <td className="py-4 px-4 font-inter text-sm text-foreground text-right font-medium">LKR {ret.amount.toLocaleString()}</td>
+                      <td className="py-4 px-4 font-inter text-sm text-foreground text-right font-medium whitespace-nowrap">LKR {ret.amount.toLocaleString()}</td>
                       <td className="py-4 px-4 text-right">
                         <Link 
                           href={`/admin/returns/${ret.id}`} 
