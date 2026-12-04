@@ -112,6 +112,72 @@ export interface StocktakeSession {
   _count?: { items: number };
 }
 
+export interface FiscalPeriod {
+  id: string;
+  tenantId?: string | null;
+  periodKey: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+  status: 'OPEN' | 'LOCKED';
+  lockedById?: string | null;
+  lockedByEmail?: string | null;
+  lockedAt?: string | null;
+  reopenedAt?: string | null;
+  notes?: string | null;
+}
+
+export interface VatSsclReport {
+  period: {
+    startDate: string;
+    endDate: string;
+    vatRate: number;
+    ssclRate: number;
+    lockedPeriods: string[];
+  };
+  posSales: {
+    orderCount: number;
+    grossSales: number;
+    discounts: number;
+    recordedTax: number;
+    netTotal: number;
+  };
+  ecommerceSales: {
+    orderCount: number;
+    grossSales: number;
+    discounts: number;
+    recordedTax: number;
+    netTotal: number;
+  };
+  refundsAndReturns: {
+    returnCount: number;
+    totalRefunded: number;
+    estimatedTaxCredit: number;
+  };
+  purchasesAndInputTax: {
+    billCount: number;
+    totalPurchases: number;
+    inputVatCredit: number;
+  };
+  glTaxAccount2100: {
+    creditsCollected: number;
+    debitsReversed: number;
+    netGlLiability: number;
+  };
+  summary: {
+    grossTurnover: number;
+    totalRefunded: number;
+    netTaxableTurnover: number;
+    taxableBaseExVat: number;
+    recordedOutputTax: number;
+    calculatedOutputVat: number;
+    ssclPayable: number;
+    totalOutputLevy: number;
+    inputVatCredit: number;
+    netTaxPayable: number;
+  };
+}
+
 export const erpService = {
   // General Ledger
   getChartOfAccounts: async (): Promise<ChartOfAccount[]> => {
@@ -238,6 +304,33 @@ export const erpService = {
 
   reconcileStocktake: async (id: string, managerNotes: string): Promise<StocktakeSession> => {
     const res = await api.post(`/erp/stocktaking/${id}/reconcile`, { managerNotes });
+    return res.data;
+  },
+
+  // Fiscal Periods
+  getFiscalPeriods: async (): Promise<FiscalPeriod[]> => {
+    const res = await api.get('/erp/gl/fiscal-periods');
+    return res.data;
+  },
+
+  lockFiscalPeriod: async (data: { periodKey: string; label?: string; notes?: string }): Promise<FiscalPeriod> => {
+    const res = await api.post('/erp/gl/fiscal-periods/lock', data);
+    return res.data;
+  },
+
+  unlockFiscalPeriod: async (data: { periodKey?: string; id?: string; notes?: string }): Promise<FiscalPeriod> => {
+    const res = await api.post('/erp/gl/fiscal-periods/unlock', data);
+    return res.data;
+  },
+
+  // Tax / VAT / SSCL Filing Report
+  getVatSsclReport: async (params?: {
+    startDate?: string;
+    endDate?: string;
+    vatRate?: number;
+    ssclRate?: number;
+  }): Promise<VatSsclReport> => {
+    const res = await api.get('/erp/tax/vat-sscl-report', { params });
     return res.data;
   }
 };

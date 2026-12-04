@@ -19,14 +19,18 @@ import {
   ArrowUpDown,
   X,
   PlusCircle,
-  Trash2
+  Trash2,
+  Lock,
+  Receipt
 } from "lucide-react";
-import { erpService, ChartOfAccount, JournalEntry, TrialBalance, BalanceSheet } from "@/services/erp.service";
+import { erpService, ChartOfAccount, JournalEntry, TrialBalance, BalanceSheet, FiscalPeriod } from "@/services/erp.service";
+import FiscalPeriodsTab from "@/components/erp/FiscalPeriodsTab";
+import VatSsclReportTab from "@/components/erp/VatSsclReportTab";
 import { globalDialog } from "@/store/dialog.store";
 import { toast } from "@/store/toast.store";
 
 export default function GeneralLedgerPage() {
-  const [activeTab, setActiveTab] = useState<'journals' | 'trialBalance' | 'balanceSheet' | 'accounts'>('journals');
+  const [activeTab, setActiveTab] = useState<'journals' | 'trialBalance' | 'balanceSheet' | 'accounts' | 'fiscalPeriods' | 'taxReport'>('journals');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +40,7 @@ export default function GeneralLedgerPage() {
   const [balanceSheet, setBalanceSheet] = useState<BalanceSheet | null>(null);
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
   const [accounts, setAccounts] = useState<ChartOfAccount[]>([]);
+  const [fiscalPeriods, setFiscalPeriods] = useState<FiscalPeriod[]>([]);
   const [expandedEntries, setExpandedEntries] = useState<Record<string, boolean>>({});
 
   // Filter & Search states
@@ -61,17 +66,19 @@ export default function GeneralLedgerPage() {
     setError(null);
 
     try {
-      const [tbRes, bsRes, accountsRes, journalsRes] = await Promise.all([
+      const [tbRes, bsRes, accountsRes, journalsRes, periodsRes] = await Promise.all([
         erpService.getTrialBalance().catch(() => null),
         erpService.getBalanceSheet().catch(() => null),
         erpService.getChartOfAccounts().catch(() => []),
-        erpService.getJournalEntries({ limit: 50 }).catch(() => ({ entries: [] }))
+        erpService.getJournalEntries({ limit: 50 }).catch(() => ({ entries: [] })),
+        erpService.getFiscalPeriods().catch(() => [])
       ]);
 
       setTrialBalance(tbRes);
       setBalanceSheet(bsRes);
       setAccounts(accountsRes || []);
       setJournalEntries(journalsRes?.entries || []);
+      setFiscalPeriods(periodsRes || []);
     } catch (err: any) {
       setError(err?.response?.data?.error || err.message || "Failed to load General Ledger data");
     } finally {
@@ -365,6 +372,32 @@ export default function GeneralLedgerPage() {
         >
           <Layers size={15} />
           <span>Chart of Accounts ({accounts.length})</span>
+        </button>
+
+        <button
+          data-testid="tab-fiscal-periods"
+          onClick={() => setActiveTab('fiscalPeriods')}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+            activeTab === 'fiscalPeriods'
+              ? "border-amber-500 text-amber-500"
+              : "border-transparent text-muted hover:text-foreground"
+          }`}
+        >
+          <Lock size={15} />
+          <span>Fiscal Periods ({fiscalPeriods.filter(p => p.status === 'LOCKED').length} Locked)</span>
+        </button>
+
+        <button
+          data-testid="tab-tax-report"
+          onClick={() => setActiveTab('taxReport')}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
+            activeTab === 'taxReport'
+              ? "border-amber-500 text-amber-500"
+              : "border-transparent text-muted hover:text-foreground"
+          }`}
+        >
+          <Receipt size={15} />
+          <span>VAT / SSCL Filing</span>
         </button>
       </div>
 
@@ -765,6 +798,14 @@ export default function GeneralLedgerPage() {
         </div>
       )}
 
+      {/* Tab 5: Fiscal Period Locks */}
+      {activeTab === 'fiscalPeriods' && (
+        <FiscalPeriodsTab periods={fiscalPeriods} onRefresh={() => loadData(true)} />
+      )}
+
+      {/* Tab 6: VAT / SSCL Tax Filing Report */}
+      {activeTab === 'taxReport' && <VatSsclReportTab />}
+
       {/* Modal: New Journal Entry */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -783,7 +824,7 @@ export default function GeneralLedgerPage() {
             </div>
 
             <form onSubmit={handlePostJournalEntry} className="p-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div className="sm:col-span-2 space-y-1">
                   <label className="text-xs font-semibold text-muted">Description / Memo *</label>
                   <input
@@ -793,6 +834,17 @@ export default function GeneralLedgerPage() {
                     value={jeDescription}
                     onChange={(e) => setJeDescription(e.target.value)}
                     className="w-full bg-background border border-border focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-muted">Posting Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={jeDate}
+                    onChange={(e) => setJeDate(e.target.value)}
+                    className="w-full bg-background border border-border focus:border-amber-500 rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none font-mono"
                   />
                 </div>
 
