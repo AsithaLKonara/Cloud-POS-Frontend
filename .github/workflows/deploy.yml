@@ -6,6 +6,11 @@ on:
       - main
       - master
       - SaaS-migration
+  pull_request:
+    branches:
+      - main
+      - master
+      - SaaS-migration
   workflow_dispatch:
 
 concurrency:
@@ -13,8 +18,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  quality-gates:
+    name: Typecheck, ESLint, Unit Tests & Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:5000/api/v1
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: TypeScript Verification
+        run: npx tsc --noEmit
+
+      - name: Non-Interactive ESLint Gate
+        run: npm run lint
+
+      - name: Run Offline Sync Unit Tests
+        run: |
+          npx tsc --skipLibCheck --module commonjs --target es2022 --moduleResolution node --esModuleInterop --outDir /tmp/offline-sync-test __tests__/offlineSync.test.ts
+          NODE_PATH="$(pwd)/node_modules" node --test /tmp/offline-sync-test/__tests__/offlineSync.test.js
+          rm -rf /tmp/offline-sync-test
+
+      - name: Verify Next.js Production Build
+        run: npm run build
+
   deploy:
     name: Deploy Frontend to VPS
+    needs: quality-gates
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

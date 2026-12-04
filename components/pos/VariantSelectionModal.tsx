@@ -38,8 +38,6 @@ export default function VariantSelectionModal({ product, onClose, onAdd, allowOu
 
   const [qty, setQty] = useState(1);
 
-  if (!product) return null;
-
   const hasColors = availableColors.length > 0;
   const hasSizes = uniqueSizes.length > 0;
   const showDirectVariants = !hasColors && !hasSizes && variants.length > 1;
@@ -54,6 +52,25 @@ export default function VariantSelectionModal({ product, onClose, onAdd, allowOu
     ) || variants[0];
   }, [variants, selectedColor, selectedSize, showDirectVariants, selectedVariantId]);
 
+  // Close modal on Escape key
+  useEffect(() => {
+    if (!product) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, product]);
+
+  if (!product) return null;
+
+  const handleAdd = () => {
+    if (onAdd && selectedVariant) {
+      onAdd(product, selectedVariant, qty);
+      onClose();
+    }
+  };
+
   const price = selectedVariant?.price || 0;
   const inStock = selectedVariant?.stockStatus === 'instock';
 
@@ -65,22 +82,6 @@ export default function VariantSelectionModal({ product, onClose, onAdd, allowOu
     const firstWithImg = variants.find((v: any) => v.featuredImage || (v.gallery && v.gallery.length > 0));
     if (firstWithImg) imageUrl = firstWithImg.featuredImage || firstWithImg.gallery[0];
   }
-
-  // Close modal on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
-  const handleAdd = () => {
-    if (onAdd && selectedVariant) {
-      onAdd(product, selectedVariant, qty);
-      onClose();
-    }
-  };
 
   return (
     <div 
