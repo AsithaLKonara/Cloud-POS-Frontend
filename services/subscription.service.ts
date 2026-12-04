@@ -28,10 +28,35 @@ export interface TenantSubscriptionStatus {
   };
   latestInvoice: {
     invoiceNumber: string;
+    subtotalLkr?: number;
+    taxRate?: number;
+    taxAmountLkr?: number;
     amountLkr: number;
     billingCycle: string;
     status: string;
   } | null;
+}
+
+export interface SaasInvoiceRecord {
+  id: string;
+  invoiceNumber: string;
+  planKey: string;
+  planName: string;
+  billingCycle: 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
+  subtotalLkr: number;
+  taxRate: number;
+  taxAmountLkr: number;
+  taxLabel?: string;
+  amountLkr: number;
+  currency: 'LKR';
+  paymentReference?: string;
+  gatewayProvider?: string;
+  status: 'PAID' | 'PENDING_PAYMENT' | 'FAILED';
+  failureReason?: string;
+  issuedAt: string;
+  paidAt?: string;
+  periodStart: string;
+  periodEnd: string;
 }
 
 export const subscriptionService = {
@@ -60,6 +85,42 @@ export const subscriptionService = {
   },
 
   /**
+   * Initiate tenant checkout session (PayHere / Stripe) with VAT breakdown;
+   * activation occurs strictly after webhook verification.
+   */
+  async initiateCheckout(
+    tenantId: string,
+    payload: {
+      planKey: 'STARTER' | 'GROWTH' | 'ENTERPRISE';
+      billingCycle: 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
+      provider: 'PAYHERE' | 'STRIPE';
+      taxRate?: number;
+      returnUrl?: string;
+      cancelUrl?: string;
+    }
+  ) {
+    const { data } = await api.post<{ success: boolean; data: { invoice: SaasInvoiceRecord; checkout: any } }>(
+      `/subscriptions/tenants/${tenantId}/checkout`,
+      payload
+    );
+    return data.data;
+  },
+
+  /**
+   * Fetch tenant billing invoices and retry status
+   */
+  async getTenantInvoices(tenantId: string): Promise<{
+    tenantId: string;
+    tenantName: string;
+    subscriptionTier: string;
+    invoices: SaasInvoiceRecord[];
+    billingRetry: any;
+  }> {
+    const { data } = await api.get<{ success: boolean; data: any }>(`/subscriptions/tenants/${tenantId}/invoices`);
+    return data.data;
+  },
+
+  /**
    * Activate paid subscription with LKR billing cycle
    */
   async activateSubscription(
@@ -69,6 +130,7 @@ export const subscriptionService = {
       billingCycle: 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
       customMonthlyPriceLkr?: number;
       paymentReference?: string;
+      taxRate?: number;
     }
   ) {
     const { data } = await api.post<{ success: boolean; data: any }>(`/subscriptions/tenants/${tenantId}/subscribe`, payload);

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { useReactToPrint } from "react-to-print";
 import {
   CreditCard,
   Plus,
@@ -20,6 +21,7 @@ import {
   Check,
   X,
   FileText,
+  Printer,
   AlertCircle,
   Archive,
   RotateCcw,
@@ -107,7 +109,17 @@ export function SuperAdminSubscriptionPackages({
   const [assignTenantId, setAssignTenantId] = useState<string>("");
   const [assignCycle, setAssignCycle] = useState<"MONTHLY" | "QUARTERLY" | "ANNUAL">("MONTHLY");
   const [assignCustomPrice, setAssignCustomPrice] = useState<string>("");
+  const [assignTaxRate, setAssignTaxRate] = useState<string>("18");
   const [assigning, setAssigning] = useState(false);
+
+  // Printable VAT Invoice Modal State
+  const [selectedInvoiceForPrint, setSelectedInvoiceForPrint] = useState<any | null>(null);
+  const invoicePrintRef = useRef<HTMLDivElement>(null);
+  const handlePrintSaasInvoice = useReactToPrint({
+    contentRef: invoicePrintRef,
+    documentTitle: `XONIT-Invoice-${selectedInvoiceForPrint?.invoiceNumber || "SaaS"}`,
+    pageStyle: `@page { size: A4 portrait; margin: 14mm; } body { visibility: visible !important; background: #fff !important; } body * { visibility: visible !important; }`,
+  });
 
   // Fetch plans
   const fetchPlans = async () => {
@@ -320,6 +332,7 @@ export function SuperAdminSubscriptionPackages({
         planKey: selectedPlanForAssign.key,
         billingCycle: assignCycle,
         customPriceLkr: assignCustomPrice ? Number(assignCustomPrice) : undefined,
+        taxRate: assignTaxRate !== "" ? Number(assignTaxRate) : undefined,
       });
 
       const tenantName = tenants.find((t) => t.id === assignTenantId)?.name || "Tenant";
@@ -794,43 +807,71 @@ export function SuperAdminSubscriptionPackages({
                 <th className="py-2.5 px-3">Invoice #</th>
                 <th className="py-2.5 px-3">Tenant Name</th>
                 <th className="py-2.5 px-3">Billing Cycle</th>
-                <th className="py-2.5 px-3">Amount (LKR)</th>
+                <th className="py-2.5 px-3">Tax / Total (LKR)</th>
                 <th className="py-2.5 px-3">Issued Date</th>
                 <th className="py-2.5 px-3">Status</th>
+                <th className="py-2.5 px-3 text-right">Tax Invoice</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/60 font-inter">
               {(financials?.recentInvoices || []).length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-zinc-500 text-xs">
+                  <td colSpan={7} className="py-8 text-center text-zinc-500 text-xs">
                     No billing invoices generated yet. Invoices appear automatically upon tenant package activation.
                   </td>
                 </tr>
               ) : (
-                (financials?.recentInvoices || []).map((inv) => (
-                  <tr key={inv.id} className="hover:bg-zinc-900/40 transition-colors">
-                    <td className="py-3 px-3 font-mono font-bold text-zinc-200">
-                      {inv.invoiceNumber}
-                    </td>
-                    <td className="py-3 px-3 text-white font-medium">
-                      {inv.tenantName || "Tenant Outlet"}
-                    </td>
-                    <td className="py-3 px-3 font-mono text-zinc-400">
-                      {inv.billingCycle || "MONTHLY"}
-                    </td>
-                    <td className="py-3 px-3 font-mono font-bold text-white">
-                      Rs. {inv.amountLkr.toLocaleString()}
-                    </td>
-                    <td className="py-3 px-3 text-[11px] text-zinc-400 font-mono">
-                      {new Date(inv.issuedAt).toLocaleDateString()}
-                    </td>
-                    <td className="py-3 px-3">
-                      <span className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        {inv.status || "PAID"}
-                      </span>
-                    </td>
-                  </tr>
-                ))
+                (financials?.recentInvoices || []).map((inv) => {
+                  const statusStr = String(inv.status || "PAID").toUpperCase();
+                  const statusBadge =
+                    statusStr === "PAID"
+                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                      : statusStr === "PENDING_PAYMENT"
+                      ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                      : "bg-rose-500/10 text-rose-400 border-rose-500/20";
+
+                  return (
+                    <tr key={inv.id || inv.invoiceNumber} className="hover:bg-zinc-900/40 transition-colors">
+                      <td className="py-3 px-3 font-mono font-bold text-zinc-200">
+                        {inv.invoiceNumber}
+                      </td>
+                      <td className="py-3 px-3 text-white font-medium">
+                        {inv.tenantName || "Tenant Outlet"}
+                      </td>
+                      <td className="py-3 px-3 font-mono text-zinc-400">
+                        {inv.billingCycle || "MONTHLY"}
+                        {inv.gatewayProvider ? ` · ${inv.gatewayProvider}` : ""}
+                      </td>
+                      <td className="py-3 px-3 font-mono font-bold text-white">
+                        <div>Rs. {Number(inv.amountLkr || 0).toLocaleString()}</div>
+                        {(inv.taxRate ?? 0) > 0 && (
+                          <div className="text-[10px] font-normal text-zinc-400">
+                            Sub Rs. {Number(inv.subtotalLkr || 0).toLocaleString()} + {inv.taxRate}% VAT (Rs. {Number(inv.taxAmountLkr || 0).toLocaleString()})
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-[11px] text-zinc-400 font-mono">
+                        {new Date(inv.issuedAt).toLocaleDateString()}
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold border ${statusBadge}`}>
+                          {statusStr}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedInvoiceForPrint(inv)}
+                          data-testid={`print-invoice-${inv.invoiceNumber}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-medium transition"
+                        >
+                          <Printer size={12} />
+                          <span>VAT Invoice</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -1292,6 +1333,21 @@ export function SuperAdminSubscriptionPackages({
                 </div>
               </div>
 
+              <div>
+                <label className="text-[11px] font-medium text-zinc-300 block mb-1">
+                  VAT / SSCL Tax Rate (%)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  step="0.5"
+                  value={assignTaxRate}
+                  onChange={(e) => setAssignTaxRate(e.target.value)}
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none"
+                />
+              </div>
+
               <div className="p-3 bg-zinc-900/60 rounded-xl border border-zinc-800 text-xs text-zinc-300 space-y-1">
                 <span className="font-semibold text-white block">Automatic Provisioning:</span>
                 <p className="text-[11px] text-zinc-400">
@@ -1317,6 +1373,134 @@ export function SuperAdminSubscriptionPackages({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          MODAL 3: PRINTABLE SAAS VAT TAX INVOICE (react-to-print)
+          ========================================================================= */}
+      {selectedInvoiceForPrint && (
+        <div
+          data-testid="saas-invoice-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+        >
+          <div className="bg-[#121417] border border-zinc-800 rounded-2xl w-full max-w-2xl p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+              <div className="flex items-center gap-2 text-white font-bold text-sm">
+                <FileText size={16} className="text-amber-400" />
+                <span>SaaS Tax Invoice — {selectedInvoiceForPrint.invoiceNumber}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handlePrintSaasInvoice()}
+                  className="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-black text-xs font-bold flex items-center gap-1.5"
+                >
+                  <Printer size={13} />
+                  <span>Print / Save PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedInvoiceForPrint(null)}
+                  className="text-zinc-400 hover:text-white p-1"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={invoicePrintRef}
+              data-testid="printable-saas-invoice"
+              className="bg-white text-zinc-900 rounded-xl p-8 space-y-6 font-sans"
+            >
+              <div className="flex justify-between items-start border-b border-zinc-200 pb-5">
+                <div>
+                  <h2 className="text-xl font-black tracking-tight text-zinc-900">XONIT CLOUD ERP &amp; POS</h2>
+                  <p className="text-xs text-zinc-500 mt-0.5">Enterprise SaaS Subscription Billing Statement</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs uppercase tracking-widest text-zinc-500 font-semibold">Tax Invoice</div>
+                  <div className="text-base font-mono font-bold text-zinc-900">{selectedInvoiceForPrint.invoiceNumber}</div>
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                    {selectedInvoiceForPrint.status || "PAID"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-xs">
+                <div>
+                  <div className="text-zinc-500 font-semibold uppercase text-[10px]">Billed To</div>
+                  <div className="font-bold text-zinc-900 text-sm mt-0.5">
+                    {selectedInvoiceForPrint.tenantName || "Registered Tenant"}
+                  </div>
+                  <div className="text-zinc-500 font-mono text-[11px]">
+                    Tenant ID: {selectedInvoiceForPrint.tenantId || "N/A"}
+                  </div>
+                </div>
+                <div className="text-right space-y-1">
+                  <div>
+                    <span className="text-zinc-500">Issued: </span>
+                    <span className="font-mono font-semibold">{new Date(selectedInvoiceForPrint.issuedAt).toLocaleDateString()}</span>
+                  </div>
+                  <div>
+                    <span className="text-zinc-500">Billing Cycle: </span>
+                    <span className="font-mono font-semibold">{selectedInvoiceForPrint.billingCycle || "MONTHLY"}</span>
+                  </div>
+                  {selectedInvoiceForPrint.gatewayProvider && (
+                    <div>
+                      <span className="text-zinc-500">Gateway: </span>
+                      <span className="font-mono font-semibold">{selectedInvoiceForPrint.gatewayProvider}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <table className="w-full text-xs border-t border-b border-zinc-200">
+                <thead>
+                  <tr className="text-left text-zinc-500 uppercase text-[10px] border-b border-zinc-200">
+                    <th className="py-2.5">Description</th>
+                    <th className="py-2.5">Cycle</th>
+                    <th className="py-2.5 text-right">Amount (LKR)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-zinc-100">
+                    <td className="py-3 font-semibold text-zinc-900">
+                      XONIT SaaS Platform Subscription ({selectedInvoiceForPrint.planName || selectedInvoiceForPrint.planKey || "Enterprise"})
+                    </td>
+                    <td className="py-3 font-mono text-zinc-600">{selectedInvoiceForPrint.billingCycle || "MONTHLY"}</td>
+                    <td className="py-3 text-right font-mono font-semibold">
+                      Rs. {Number(selectedInvoiceForPrint.subtotalLkr ?? selectedInvoiceForPrint.amountLkr ?? 0).toLocaleString()}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div className="flex justify-end">
+                <div className="w-64 space-y-1.5 text-xs">
+                  <div className="flex justify-between text-zinc-600">
+                    <span>Subtotal</span>
+                    <span className="font-mono">
+                      Rs. {Number(selectedInvoiceForPrint.subtotalLkr ?? selectedInvoiceForPrint.amountLkr ?? 0).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-zinc-600">
+                    <span>VAT / SSCL ({selectedInvoiceForPrint.taxRate ?? 0}%)</span>
+                    <span className="font-mono">
+                      Rs. {Number(selectedInvoiceForPrint.taxAmountLkr ?? 0).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between font-black text-sm text-zinc-900 border-t border-zinc-300 pt-2">
+                    <span>Total Payable</span>
+                    <span className="font-mono">
+                      Rs. {Number(selectedInvoiceForPrint.amountLkr || 0).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

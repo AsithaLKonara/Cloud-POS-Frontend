@@ -223,9 +223,16 @@ export interface PlatformFinancials {
   expensesBreakdown: PlatformExpenseItem[];
   recentInvoices: Array<{
     id: string;
+    tenantId?: string;
     tenantName?: string;
+    planKey?: string;
+    planName?: string;
+    subtotalLkr?: number;
+    taxRate?: number;
+    taxAmountLkr?: number;
     amountLkr: number;
     billingCycle?: string;
+    gatewayProvider?: string;
     status: string;
     invoiceNumber: string;
     issuedAt: string;
@@ -448,7 +455,7 @@ export const superAdminService = {
     return res.data;
   },
 
-  async assignPlanToTenant(tenantId: string, payload: { planKey: string; billingCycle?: string; customPriceLkr?: number }): Promise<any> {
+  async assignPlanToTenant(tenantId: string, payload: { planKey: string; billingCycle?: string; customPriceLkr?: number; taxRate?: number }): Promise<any> {
     const res = await api.post(`/superadmin/tenants/${tenantId}/assign-plan`, payload);
     return res.data;
   },
