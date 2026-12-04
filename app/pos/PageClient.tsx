@@ -34,6 +34,10 @@ import {
   Moon,
   Percent,
   LifeBuoy,
+  Wifi,
+  WifiOff,
+  AlertTriangle,
+  RefreshCw,
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
@@ -48,6 +52,7 @@ import PosExchangeTicket from "@/components/pos/PosExchangeTicket";
 import PosShiftModal from "@/components/pos/PosShiftModal";
 import HardwareSettingsModal from "@/components/hardware/HardwareSettingsModal";
 import PosDiagnosticTicketModal from "@/components/pos/PosDiagnosticTicketModal";
+import OfflineConflictModal from "@/components/pos/OfflineConflictModal";
 import Link from "next/link";
 import { useInfiniteProducts, useScanBarcode } from "@/hooks/useProducts";
 import { useIntersection } from "@/hooks/useIntersection";
@@ -60,7 +65,11 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useBarcodeScanner } from "@/hooks/useBarcodeScanner";
 import { globalDialog } from "@/store/dialog.store";
 import { useAuthStore } from "@/store/auth.store";
-import { OfflineStorageManager } from "@/lib/offlineSync";
+import {
+  OfflineOrderPayload,
+  OfflineStorageManager,
+  OfflineStorageStats,
+} from "@/lib/offlineSync";
 import { posService } from "@/services/pos.service";
 import { hardwareService } from "@/services/hardware.service";
 
@@ -196,6 +205,18 @@ export default function POSPage() {
   const [isHeldCartsModalOpen, setIsHeldCartsModalOpen] = useState(false);
   const [isHardwareModalOpen, setIsHardwareModalOpen] = useState(false);
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
+  const [isOfflineModalOpen, setIsOfflineModalOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [swActive, setSwActive] = useState(false);
+  const [isSyncingOffline, setIsSyncingOffline] = useState(false);
+  const [offlineOrders, setOfflineOrders] = useState<OfflineOrderPayload[]>([]);
+  const [offlineStats, setOfflineStats] = useState<OfflineStorageStats>({
+    engine: "indexeddb",
+    catalogCount: 0,
+    pendingCount: 0,
+    conflictCount: 0,
+    totalQueued: 0,
+  });
 
   useEffect(() => {
     const saved = localStorage.getItem('posHeldCarts');
@@ -225,42 +246,91 @@ export default function POSPage() {
   const [pinError, setPinError] = useState('');
   const [pendingDiscount, setPendingDiscount] = useState<{ type: 'FIXED' | 'PERCENT'; value: number } | null>(null);
 
-  // Background automatic offline sync flusher when network is restored
-  useEffect(() => {
-    const syncOfflineQueue = async () => {
-      const queued = OfflineStorageManager.getQueuedOrders();
-      if (!queued || queued.length === 0) return;
+  const syncOfflineOrderFn = async (order: OfflineOrderPayload) => {
+    return await processOrderMutation.mutateAsync({
+      branchId: order.branchId,
+      sessionId: order.sessionId !== "OFFLINE_SESSION" ? order.sessionId : undefined,
+      customerId: order.customerId,
+      items: order.items.map((it) => ({
+        variantId: it.variantId,
+        qty: it.qty,
+        serialNumber: it.serialNumber || undefined,
+        dispensedVolumeLiters: it.dispensedVolumeLiters,
+      })),
+      paymentMethod: order.paymentMethod,
+      appliedVouchers: order.appliedVouchers || [],
+      subtotal: order.subtotal,
+      discount: order.discount || 0,
+      total: order.total,
+      tax: 0,
+      idempotencyKey: order.idempotencyKey,
+    });
+  };
 
-      try {
-        const { synced } = await OfflineStorageManager.syncQueuedOrders(async (order) => {
-          return await processOrderMutation.mutateAsync({
-            branchId: order.branchId,
-            sessionId: order.sessionId !== "OFFLINE_SESSION" ? order.sessionId : undefined,
-            customerId: order.customerId,
-            items: order.items.map(it => ({ variantId: it.variantId, qty: it.qty })),
-            paymentMethod: order.paymentMethod,
-            appliedVouchers: order.appliedVouchers || [],
-            subtotal: order.subtotal,
-            discount: order.discount || 0,
-            total: order.total,
-            tax: 0,
-            idempotencyKey: order.idempotencyKey
-          });
-        });
+  const runOfflineSync = async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    await OfflineStorageManager.init();
+    const pending = OfflineStorageManager.getQueuedOrders().filter(
+      (o) => o.status !== "CONFLICT"
+    );
+    if (pending.length === 0) return;
 
-        if (synced > 0) {
-          console.log(`[OfflineSync] Synced ${synced} offline orders`);
-        }
-      } catch (e) {
-        console.warn("[OfflineSync] Sync attempt failed:", e);
+    setIsSyncingOffline(true);
+    try {
+      const result = await OfflineStorageManager.syncQueuedOrders(syncOfflineOrderFn);
+      if (result.synced > 0) {
+        console.log(`[OfflineSync] Synced ${result.synced} offline orders`);
       }
+      if (result.conflicted > 0) {
+        console.warn(`[OfflineSync] ${result.conflicted} order(s) require reconciliation`);
+      }
+    } catch (e) {
+      console.warn("[OfflineSync] Sync attempt failed:", e);
+    } finally {
+      setIsSyncingOffline(false);
+    }
+  };
+
+  // Register POS Service Worker, initialize IndexedDB offline cache, and auto-sync when online
+  useEffect(() => {
+    const refreshSnapshot = () => {
+      setOfflineOrders(OfflineStorageManager.getQueuedOrders());
+      setOfflineStats(OfflineStorageManager.getStorageStats());
     };
 
-    window.addEventListener("online", syncOfflineQueue);
-    syncOfflineQueue();
+    const unsubscribe = OfflineStorageManager.subscribe(refreshSnapshot);
+
+    const bootstrapOffline = async () => {
+      if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+        try {
+          const registration = await navigator.serviceWorker.register("/pos-sw.js");
+          setSwActive(Boolean(registration.active || registration.installing || registration.waiting));
+        } catch (err) {
+          console.warn("[POS SW] Service worker registration skipped:", err);
+        }
+      }
+      await OfflineStorageManager.init();
+      refreshSnapshot();
+      await runOfflineSync();
+    };
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      void runOfflineSync();
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    void bootstrapOffline();
 
     return () => {
-      window.removeEventListener("online", syncOfflineQueue);
+      unsubscribe();
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
     };
   }, []);
 
@@ -516,7 +586,10 @@ export default function POSPage() {
     take: 16
   });
 
-  const products = productsPages?.pages.flatMap(page => page.data) || [];
+  const products = useMemo(
+    () => productsPages?.pages.flatMap((page) => page.data) || [],
+    [productsPages]
+  );
 
   const [bottomRef, isIntersecting] = useIntersection<HTMLDivElement>({ threshold: 0.5 });
   
@@ -580,13 +653,45 @@ export default function POSPage() {
             }
           }
         } catch (err) {
-          console.error("Barcode scan failed", err);
+          const offlineMatch = OfflineStorageManager.findOfflineItem(searchTerm);
+          if (offlineMatch) {
+            addToCart(offlineMatch.product, offlineMatch.variant, 1);
+            setSearchTerm("");
+          } else {
+            console.error("Barcode scan failed", err);
+          }
         }
       }
     }
   };
 
-  const filteredProducts = products; // Already filtered by backend!
+  // Use live backend products online; fall back to IndexedDB cached catalog when offline or empty
+  const filteredProducts = useMemo(() => {
+    if (products.length > 0 && isOnline) {
+      return products;
+    }
+    const cached = OfflineStorageManager.getCachedCatalog();
+    if (products.length > 0) return products;
+    if (cached.length === 0) return [];
+
+    const q = searchTerm.trim().toLowerCase();
+    return cached.filter((p: any) => {
+      const matchesCat =
+        selectedCategory === "All" ||
+        p.category?.name === selectedCategory ||
+        p.category === selectedCategory;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      const inName = p.name?.toLowerCase().includes(q);
+      const inSku = Array.isArray(p.variants)
+        ? p.variants.some(
+            (v: any) =>
+              v.sku?.toLowerCase().includes(q) || v.barcode?.toLowerCase().includes(q)
+          )
+        : false;
+      return inName || inSku;
+    });
+  }, [products, isOnline, searchTerm, selectedCategory, offlineStats.catalogCount]);
 
   return (
     <div className="flex flex-col w-full h-full bg-background">
@@ -696,6 +801,39 @@ export default function POSPage() {
         </div>
         
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            data-testid="pos-offline-status-btn"
+            onClick={() => setIsOfflineModalOpen(true)}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-inter font-semibold transition-colors cursor-pointer ${
+              offlineStats.conflictCount > 0
+                ? "bg-rose-500/15 border-rose-500/40 text-rose-600 dark:text-rose-400 animate-pulse"
+                : !isOnline || offlineStats.pendingCount > 0
+                ? "bg-amber-500/15 border-amber-500/40 text-amber-600 dark:text-amber-400"
+                : "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+            }`}
+            title="View IndexedDB offline queue & sync conflicts"
+          >
+            {isSyncingOffline ? (
+              <RefreshCw size={13} className="animate-spin" />
+            ) : offlineStats.conflictCount > 0 ? (
+              <AlertTriangle size={13} />
+            ) : isOnline ? (
+              <Wifi size={13} />
+            ) : (
+              <WifiOff size={13} />
+            )}
+            <span className="hidden sm:inline">
+              {offlineStats.conflictCount > 0
+                ? `Sync Conflicts (${offlineStats.conflictCount})`
+                : offlineStats.pendingCount > 0
+                ? `Offline Queue (${offlineStats.pendingCount})`
+                : isOnline
+                ? "Online"
+                : "Offline"}
+            </span>
+          </button>
+
           <button 
             onClick={() => setShiftModalMode(shiftState === "CLOSED" ? "OPEN" : "CLOSE")}
             className="hidden md:flex items-center gap-2 hover:bg-surface border border-transparent hover:border-border px-2.5 py-1.5 rounded transition-colors cursor-pointer"
@@ -1359,6 +1497,31 @@ export default function POSPage() {
       
 
       {/* Modals */}
+      <OfflineConflictModal
+        isOpen={isOfflineModalOpen}
+        onClose={() => setIsOfflineModalOpen(false)}
+        isOnline={isOnline}
+        orders={offlineOrders}
+        stats={offlineStats}
+        isSyncing={isSyncingOffline}
+        swActive={swActive}
+        onSyncAll={runOfflineSync}
+        onRetryOrder={async (orderId) => {
+          const result = await OfflineStorageManager.retrySingleOrder(
+            orderId,
+            syncOfflineOrderFn
+          );
+          if (!result.ok && result.error) {
+            globalDialog.alert(`Sync failed: ${result.error}`);
+          }
+        }}
+        onUpdateOrder={async (orderId, updater) => {
+          await OfflineStorageManager.resolveOrderConflict(orderId, updater);
+        }}
+        onDiscardOrder={async (orderId) => {
+          await OfflineStorageManager.discardQueuedOrder(orderId);
+        }}
+      />
       {isHardwareModalOpen && (
         <HardwareSettingsModal onClose={() => setIsHardwareModalOpen(false)} />
       )}
@@ -1426,6 +1589,57 @@ export default function POSPage() {
         onClose={() => setIsPaymentModalOpen(false)} 
         onSuccess={async (method: string) => {
           setIsPaymentModalOpen(false);
+          const queueOfflineCheckout = () => {
+            const queuedOrder = OfflineStorageManager.queueOfflineOrder({
+              branchId,
+              sessionId: activeSession?.id || "OFFLINE_SESSION",
+              customerId: selectedCustomer?.id,
+              items: cart.map(item => ({
+                variantId: item.id,
+                name: item.name,
+                price: item.price,
+                qty: item.qty,
+                serialNumber: item.serialNumber || undefined,
+                dispensedVolumeLiters: (item.packUnit?.toLowerCase().includes("drum") || item.packUnit?.toLowerCase().includes("loose") || item.qty % 1 !== 0) ? item.qty : undefined
+              })),
+              paymentMethod: method,
+              subtotal,
+              discount: discountAmount,
+              total: totalPayable,
+              appliedVouchers: cartVouchers.map(v => v.code)
+            });
+
+            const activeBranch = activeSession?.branch || user?.branch || tenantBranches?.find((b: any) => b.id === branchId) || branches?.find((b: any) => b.id === branchId);
+
+            const offlineOrderData = {
+              orderId: queuedOrder.id,
+              orderNumber: queuedOrder.id,
+              cashierName: user?.name || "User",
+              items: cart,
+              subtotal,
+              discount: discountAmount + voucherAmount,
+              total: totalPayable,
+              paymentMethod: method,
+              tendered: totalPayable,
+              change: 0,
+              branchName: activeBranch?.name,
+              branchAddress: activeBranch?.address,
+              branchPhone: activeBranch?.phone,
+              customer: selectedCustomer
+            };
+
+            setLastOrderData(offlineOrderData);
+            clearCart();
+            setSelectedCustomer(null);
+            setIsSuccessModalOpen(true);
+            globalDialog.alert("Offline Order Saved: Server connectivity is unavailable. Sale recorded and queued in IndexedDB for background synchronization.");
+          };
+
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            queueOfflineCheckout();
+            return;
+          }
+
           try {
             const orderRes = await processOrderMutation.mutateAsync({
               branchId,
@@ -1470,49 +1684,9 @@ export default function POSPage() {
             setIsSuccessModalOpen(true);
           } catch (err: any) {
             console.error(err);
-            const isOfflineOrNetwork = (typeof navigator !== "undefined" && !navigator.onLine) || err?.isAxiosError || err?.code === "ERR_NETWORK" || !err?.response;
+            const isOfflineOrNetwork = (typeof navigator !== "undefined" && !navigator.onLine) || err?.code === "ERR_NETWORK" || (!err?.response && err?.isAxiosError);
             if (isOfflineOrNetwork) {
-              const queuedOrder = OfflineStorageManager.queueOfflineOrder({
-                branchId,
-                sessionId: activeSession?.id || "OFFLINE_SESSION",
-                customerId: selectedCustomer?.id,
-                items: cart.map(item => ({
-                  variantId: item.id,
-                  name: item.name,
-                  price: item.price,
-                  qty: item.qty
-                })),
-                paymentMethod: method,
-                subtotal,
-                discount: discountAmount,
-                total: totalPayable,
-                appliedVouchers: cartVouchers.map(v => v.code)
-              });
-
-              const activeBranch = activeSession?.branch || user?.branch || tenantBranches?.find((b: any) => b.id === branchId) || branches?.find((b: any) => b.id === branchId);
-
-              const offlineOrderData = {
-                orderId: queuedOrder.id,
-                orderNumber: queuedOrder.id,
-                cashierName: user?.name || "User",
-                items: cart,
-                subtotal,
-                discount: discountAmount + voucherAmount,
-                total: totalPayable,
-                paymentMethod: method,
-                tendered: totalPayable,
-                change: 0,
-                branchName: activeBranch?.name,
-                branchAddress: activeBranch?.address,
-                branchPhone: activeBranch?.phone,
-                customer: selectedCustomer
-              };
-
-              setLastOrderData(offlineOrderData);
-              clearCart();
-              setSelectedCustomer(null);
-              setIsSuccessModalOpen(true);
-              globalDialog.alert("Offline Order Saved: Server connectivity is unavailable. Sale recorded and queued for automated background synchronization.");
+              queueOfflineCheckout();
               return;
             }
 

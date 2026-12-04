@@ -75,6 +75,7 @@ export const useProcessPosOrder = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: posService.processPosOrder,
+    networkMode: 'always',
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['inventory'] });
       queryClient.invalidateQueries({ queryKey: ['pos-customer-credit'] });
