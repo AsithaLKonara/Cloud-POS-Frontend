@@ -11,22 +11,20 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "dark",
+  theme: "light",
   toggleTheme: () => {},
   setTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
-  const [mounted, setMounted] = useState(false);
+  const [theme, setThemeState] = useState<Theme>("light");
 
   useEffect(() => {
-    // Check saved preference or default to dark (calm for POS & operations)
+    // Check saved preference or default to calm light theme for dashboards & POS
     const saved = localStorage.getItem("pos_theme") as Theme | null;
-    const initialTheme: Theme = saved === "light" ? "light" : "dark";
+    const initialTheme: Theme = saved === "dark" ? "dark" : "light";
     setThemeState(initialTheme);
     applyTheme(initialTheme);
-    setMounted(true);
   }, []);
 
   const applyTheme = (t: Theme) => {
