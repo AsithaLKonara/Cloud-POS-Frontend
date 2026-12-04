@@ -1514,6 +1514,69 @@ export default function SuperAdminDashboard() {
                     )}
                   </div>
                 </div>
+
+                {/* Production Infrastructure Readiness Matrix (P1.4) */}
+                {telemetry?.infrastructureReadiness && (
+                  <div
+                    data-testid="infrastructure-readiness-card"
+                    className="p-5 rounded-2xl bg-[#121417] border border-[#1E2227] space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-amber-400" />
+                          Production Infrastructure & Observability Readiness
+                        </h3>
+                        <p className="text-[11px] text-zinc-500 mt-0.5">
+                          Live verification of Email, Off-Site Storage/Backups, Error Tracking, Vault/Turnstile & Wildcard TLS
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 text-[10px] font-mono">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
+                          {telemetry.infrastructureReadiness.summary.ready} READY
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold">
+                          {telemetry.infrastructureReadiness.summary.degraded} DEGRADED
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 font-bold">
+                          {telemetry.infrastructureReadiness.summary.missing} MISSING
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {telemetry.infrastructureReadiness.checks.map((chk) => (
+                        <div
+                          key={chk.key}
+                          data-testid={`readiness-item-${chk.key}`}
+                          className="p-3.5 rounded-xl bg-[#0B0C0E] border border-[#1E2227] flex flex-col justify-between gap-2"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="text-xs font-bold text-white">{chk.label}</div>
+                              <div className="text-[11px] font-mono text-zinc-400 mt-0.5">{chk.provider}</div>
+                            </div>
+                            <span
+                              className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold shrink-0 ${
+                                chk.status === "READY"
+                                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                  : chk.status === "DEGRADED"
+                                  ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                                  : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                              }`}
+                            >
+                              {chk.status}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-zinc-500 leading-relaxed">{chk.detail}</p>
+                          <div className="text-[10px] font-mono text-zinc-600 truncate">
+                            ENV: {chk.envHints.join(", ")}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

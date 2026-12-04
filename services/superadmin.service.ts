@@ -295,6 +295,22 @@ export interface ClusterTelemetry {
   }>;
   uptimeSeconds: number;
   uptimeFormatted?: string;
+  infrastructureReadiness?: {
+    overallStatus: 'PRODUCTION_READY' | 'ACTION_REQUIRED';
+    summary: {
+      ready: number;
+      degraded: number;
+      missing: number;
+    };
+    checks: Array<{
+      key: string;
+      label: string;
+      status: 'READY' | 'DEGRADED' | 'MISSING';
+      provider: string;
+      detail: string;
+      envHints: string[];
+    }>;
+  };
 }
 
 export interface MonthlyAnalyticsSeriesItem {
