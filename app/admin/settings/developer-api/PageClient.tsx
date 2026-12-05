@@ -21,21 +21,25 @@ import {
   X,
   FileCode,
   Smartphone,
+  Download,
 } from "lucide-react";
 import { useCurrentTenant } from "@/hooks/useTenantSettings";
 import { apiKeyService, ApiKeyItem, CreateApiKeyDto } from "@/services/apiKey.service";
 import { SettingsNavTabs } from "@/components/settings/SettingsNavTabs";
 import { HeadlessApiDocs } from "@/components/settings/HeadlessApiDocs";
+import { downloadHeadlessApiMarkdown } from "@/lib/headlessApiDocGenerator";
 import { toast } from "@/store/toast.store";
 import { globalDialog } from "@/store/dialog.store";
 
 const AVAILABLE_SCOPES = [
   { id: "catalog:read", label: "Catalog Read", desc: "Read products, categories & branch stock" },
-  { id: "customers:auth", label: "Customer Auth", desc: "Storefront customer registration, login & profile" },
+  { id: "customers:read", label: "Customer Login & Profile", desc: "Authenticate shoppers and read profiles" },
+  { id: "customers:write", label: "Customer Register", desc: "Register new storefront customer accounts" },
   { id: "checkout:calculate", label: "Cart Calculate", desc: "Real-time tax, promo & shipping fee engine" },
   { id: "orders:create", label: "Place Orders", desc: "Direct headless checkout order submission" },
   { id: "orders:read", label: "Read Orders", desc: "Query order status & fulfillment history" },
-  { id: "payments:process", label: "Process Payments", desc: "Initiate PayHere / Koko / LankaQR transactions" },
+  { id: "payments:read", label: "Read Gateways", desc: "List enabled merchant payment methods" },
+  { id: "payments:process", label: "Process Payments", desc: "Initiate PayHere / OnePay transactions" },
   { id: "webhooks:manage", label: "Manage Webhooks", desc: "Subscribe to order.created, order.paid events" },
 ];
 
@@ -54,7 +58,8 @@ export default function DeveloperApiPageClient() {
   const [keyName, setKeyName] = useState("");
   const [selectedScopes, setSelectedScopes] = useState<string[]>([
     "catalog:read",
-    "customers:auth",
+    "customers:read",
+    "customers:write",
     "checkout:calculate",
     "orders:create",
     "orders:read",
@@ -205,7 +210,26 @@ export default function DeveloperApiPageClient() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            data-testid="top-download-api-docs-md"
+            onClick={() => {
+              const apiRoot = (process.env.NEXT_PUBLIC_API_URL || "https://api.xonit.space/api/v1").replace(/\/+$/, "");
+              downloadHeadlessApiMarkdown({
+                clientId: keys[0]?.clientId || "xcl_live_sample_client_id",
+                baseUrl: `${apiRoot}/headless`,
+                tenantName: tenant?.name,
+                tenantSlug: tenant?.slug,
+              });
+              toast.success("Downloaded full Headless API Reference (.md)!");
+            }}
+            className="h-10 px-4 rounded-xl bg-surface border border-border text-foreground hover:bg-surface-hover flex items-center gap-2 transition-all text-xs font-semibold cursor-pointer"
+          >
+            <Download size={14} className="text-primary" />
+            <span>Download API Docs (.md)</span>
+          </button>
+
           <button
             type="button"
             onClick={loadKeys}
@@ -352,7 +376,12 @@ export default function DeveloperApiPageClient() {
       </div>
 
       {/* Comprehensive End-to-End Headless Developer Documentation & Interactive API Reference */}
-      <HeadlessApiDocs clientId={keys[0]?.clientId || "xcl_live_sample_client_id"} />
+      <HeadlessApiDocs
+        clientId={keys[0]?.clientId || "xcl_live_sample_client_id"}
+        baseUrl={`${(process.env.NEXT_PUBLIC_API_URL || "https://api.xonit.space/api/v1").replace(/\/+$/, "")}/headless`}
+        tenantName={tenant?.name}
+        tenantSlug={tenant?.slug}
+      />
 
       {/* CREATE API KEY MODAL */}
       {isCreateModalOpen && (

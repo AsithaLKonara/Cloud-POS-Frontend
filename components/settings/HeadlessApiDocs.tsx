@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { useReactToPrint } from "react-to-print";
 import {
   Code2,
   Copy,
@@ -22,16 +23,28 @@ import {
   CheckCircle2,
   AlertCircle,
   FileCode2,
-  Play
+  Play,
+  Download,
+  Printer,
+  FileText
 } from "lucide-react";
 import { toast } from "@/store/toast.store";
+import { downloadHeadlessApiMarkdown } from "@/lib/headlessApiDocGenerator";
+import { PrintableHeadlessApiDocs } from "@/components/settings/PrintableHeadlessApiDocs";
 
 interface HeadlessApiDocsProps {
   clientId?: string;
   baseUrl?: string;
+  tenantName?: string;
+  tenantSlug?: string;
 }
 
-export function HeadlessApiDocs({ clientId = "xcl_live_sample_client_id", baseUrl = "https://api.xonit.space/api/v1/headless" }: HeadlessApiDocsProps) {
+export function HeadlessApiDocs({
+  clientId = "xcl_live_sample_client_id",
+  baseUrl = "https://api.xonit.space/api/v1/headless",
+  tenantName,
+  tenantSlug,
+}: HeadlessApiDocsProps) {
   // Selected Language Tab for Quickstart
   const [activeLang, setActiveLang] = useState<"curl" | "nextjs" | "typescript" | "flutter" | "python">("nextjs");
   
@@ -43,6 +56,17 @@ export function HeadlessApiDocs({ clientId = "xcl_live_sample_client_id", baseUr
 
   // Copied indicator
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const handlePrintPdf = useReactToPrint({
+    contentRef: printRef,
+    documentTitle: `${tenantSlug || "xonit"}-headless-api-documentation`,
+  });
+
+  const handleDownloadMarkdown = () => {
+    downloadHeadlessApiMarkdown({ clientId, baseUrl, tenantName, tenantSlug });
+    toast.success("Downloaded full Headless API Reference (.md)!");
+  };
 
   const handleCopy = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
@@ -510,19 +534,63 @@ def get_order_status(order_id):
           </p>
         </div>
 
-        {/* Live Client ID Pill */}
-        <div className="flex items-center gap-2 bg-surface border border-border rounded-xl px-3 py-1.5 self-start md:self-auto shadow-sm">
-          <Shield size={14} className="text-emerald-500" />
-          <span className="text-[11px] text-muted font-inter">Active Client ID:</span>
-          <span className="font-mono text-xs font-bold text-foreground">{clientId.length > 20 ? clientId.substring(0, 18) + "..." : clientId}</span>
+        {/* Action Controls: Markdown Download, PDF Print & Live Client ID Pill */}
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           <button
-            onClick={() => handleCopy(clientId, "header-cid")}
-            className="text-muted hover:text-foreground ml-1"
-            title="Copy Client ID"
+            type="button"
+            data-testid="download-api-docs-md"
+            onClick={handleDownloadMarkdown}
+            className="h-9 px-3.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 font-inter font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+            title="Download complete API documentation as Markdown (.md) for web builders & AI copilots"
           >
-            {copiedKey === "header-cid" ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+            <Download size={14} />
+            <FileText size={13} />
+            <span>Download .MD</span>
           </button>
+
+          <button
+            type="button"
+            data-testid="download-api-docs-pdf"
+            onClick={() => handlePrintPdf()}
+            className="h-9 px-3.5 rounded-xl bg-surface hover:bg-background text-foreground border border-border font-inter font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+            title="Print or save complete API documentation as PDF"
+          >
+            <Printer size={14} className="text-muted" />
+            <span>Download PDF</span>
+          </button>
+
+          <div className="flex items-center gap-2 bg-surface border border-border rounded-xl px-3 py-1.5 shadow-sm">
+            <Shield size={14} className="text-emerald-500" />
+            <span className="text-[11px] text-muted font-inter">Active Client ID:</span>
+            <span className="font-mono text-xs font-bold text-foreground">{clientId.length > 20 ? clientId.substring(0, 18) + "..." : clientId}</span>
+            <button
+              type="button"
+              onClick={() => handleCopy(clientId, "header-cid")}
+              className="text-muted hover:text-foreground ml-1"
+              title="Copy Client ID"
+            >
+              {copiedKey === "header-cid" ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+            </button>
+          </div>
         </div>
+      </div>
+
+      {/* Offscreen Print Container for react-to-print PDF export */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          left: "-99999px",
+          top: 0,
+          opacity: 0,
+          pointerEvents: "none",
+          zIndex: -1,
+        }}
+      >
+        <PrintableHeadlessApiDocs
+          ref={printRef}
+          context={{ clientId, baseUrl, tenantName, tenantSlug }}
+        />
       </div>
 
       {/* QUICKSTART CODE PLAYGROUND */}
