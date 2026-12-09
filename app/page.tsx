@@ -46,6 +46,7 @@ import {
   BadgePercent,
   CircleDot,
 } from "lucide-react";
+import { subscriptionService } from "@/services/subscription.service";
 
 // =========================================================================
 // DATA STRUCTURES & TYPINGS
@@ -227,7 +228,23 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [demoSubmitted, setDemoSubmitted] = useState(false);
+  const [demoSubmitting, setDemoSubmitting] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const [requestedPlanKey, setRequestedPlanKey] = useState<string>("GROWTH");
+  const [leadName, setLeadName] = useState("");
+  const [leadBusinessName, setLeadBusinessName] = useState("");
+  const [leadPhone, setLeadPhone] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadBusinessType, setLeadBusinessType] = useState("retail");
+  const [leadLocation, setLeadLocation] = useState("");
   const [mousePos, setMousePos] = useState({ x: 50, y: 30 });
+
+  const openPlanModal = (planKey: string) => {
+    setRequestedPlanKey(planKey);
+    setDemoError(null);
+    setDemoSubmitted(false);
+    setDemoModalOpen(true);
+  };
 
   // Unique Form ID for Accessibility
   const nameId = useId();
@@ -1670,7 +1687,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <button
-                onClick={() => setDemoModalOpen(true)}
+                onClick={() => openPlanModal("POS_ESSENTIAL")}
                 className="w-full py-3 rounded-xl font-manrope font-bold text-xs text-[#F4F5F1] bg-[#11211B] hover:bg-[#11211B]/80 border border-[#26322C] transition-colors"
               >
                 Choose POS Essential
@@ -1719,7 +1736,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <button
-                onClick={() => setDemoModalOpen(true)}
+                onClick={() => openPlanModal("STARTER")}
                 className="w-full py-3 rounded-xl font-manrope font-bold text-xs text-[#F4F5F1] bg-[#11211B] hover:bg-[#11211B]/80 border border-[#26322C] transition-colors"
               >
                 Choose Starter Business
@@ -1775,7 +1792,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <button
-                onClick={() => setDemoModalOpen(true)}
+                onClick={() => openPlanModal("GROWTH")}
                 className="w-full py-3.5 rounded-xl font-manrope font-bold text-xs text-[#050706] bg-[#00C987] hover:bg-[#00C987]/90 shadow-lg shadow-[#00C987]/20 transition-all"
               >
                 Choose Growth Store
@@ -1824,7 +1841,7 @@ export default function LandingPage() {
                 </div>
               </div>
               <button
-                onClick={() => setDemoModalOpen(true)}
+                onClick={() => openPlanModal("ENTERPRISE")}
                 className="w-full py-3 rounded-xl font-manrope font-bold text-xs text-[#F4F5F1] bg-[#11211B] hover:bg-[#11211B]/80 border border-[#26322C] transition-colors"
               >
                 Contact Enterprise Sales
@@ -2077,34 +2094,117 @@ export default function LandingPage() {
                 </p>
 
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
-                    setDemoSubmitted(true);
+                    setDemoError(null);
+                    setDemoSubmitting(true);
+                    try {
+                      await subscriptionService.submitPublicPlanRequest({
+                        requestedPlanKey,
+                        billingCycle: billingCycle === "annual" ? "ANNUAL" : "MONTHLY",
+                        name: leadName.trim(),
+                        businessName: leadBusinessName.trim() || undefined,
+                        phone: leadPhone.trim(),
+                        email: leadEmail.trim() || undefined,
+                        businessType: leadBusinessType,
+                        location: leadLocation.trim() || undefined,
+                      });
+                      setDemoSubmitted(true);
+                      setLeadName("");
+                      setLeadBusinessName("");
+                      setLeadPhone("");
+                      setLeadEmail("");
+                      setLeadLocation("");
+                    } catch (err: any) {
+                      setDemoError(
+                        err?.response?.data?.message ||
+                          err?.message ||
+                          "Unable to submit request. Please try WhatsApp +94 77 050 6722."
+                      );
+                    } finally {
+                      setDemoSubmitting(false);
+                    }
                   }}
-                  className="space-y-4"
+                  className="space-y-3.5"
                 >
-                  <div>
-                    <label htmlFor={nameId} className="block text-xs font-medium text-[#F4F5F1] mb-1">
-                      Your Name / Business Owner *
-                    </label>
-                    <input
-                      id={nameId}
-                      required
-                      type="text"
-                      placeholder="e.g. Asitha Bandara"
-                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#050706] border border-[#26322C] text-sm text-[#F4F5F1] placeholder-[#A5B1AA]/50 focus:outline-none focus:border-[#00C987]"
-                    />
+                  {demoError && (
+                    <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-3 py-2 text-xs text-red-300">
+                      {demoError}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#F4F5F1] mb-1">
+                        Selected Package
+                      </label>
+                      <select
+                        value={requestedPlanKey}
+                        onChange={(e) => setRequestedPlanKey(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-lg bg-[#050706] border border-[#26322C] text-xs text-[#F4F5F1] focus:outline-none focus:border-[#00C987]"
+                      >
+                        <option value="POS_ESSENTIAL">POS Essential (Rs. 2,490/mo)</option>
+                        <option value="STARTER">Starter Business (Rs. 4,500/mo)</option>
+                        <option value="GROWTH">Growth Store (Rs. 9,500/mo)</option>
+                        <option value="ENTERPRISE">Enterprise Platform (Rs. 18,500+/mo)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#F4F5F1] mb-1">
+                        Business Name
+                      </label>
+                      <input
+                        type="text"
+                        value={leadBusinessName}
+                        onChange={(e) => setLeadBusinessName(e.target.value)}
+                        placeholder="e.g. Velvet Threads"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#050706] border border-[#26322C] text-sm text-[#F4F5F1] placeholder-[#A5B1AA]/50 focus:outline-none focus:border-[#00C987]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor={nameId} className="block text-xs font-medium text-[#F4F5F1] mb-1">
+                        Your Name *
+                      </label>
+                      <input
+                        id={nameId}
+                        required
+                        type="text"
+                        value={leadName}
+                        onChange={(e) => setLeadName(e.target.value)}
+                        placeholder="e.g. Asitha Bandara"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#050706] border border-[#26322C] text-sm text-[#F4F5F1] placeholder-[#A5B1AA]/50 focus:outline-none focus:border-[#00C987]"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor={phoneId} className="block text-xs font-medium text-[#F4F5F1] mb-1">
+                        WhatsApp / Mobile *
+                      </label>
+                      <input
+                        id={phoneId}
+                        required
+                        type="tel"
+                        value={leadPhone}
+                        onChange={(e) => setLeadPhone(e.target.value)}
+                        placeholder="+94 77 000 0000"
+                        className="w-full px-3.5 py-2.5 rounded-lg bg-[#050706] border border-[#26322C] text-sm text-[#F4F5F1] placeholder-[#A5B1AA]/50 focus:outline-none focus:border-[#00C987]"
+                      />
+                    </div>
                   </div>
 
                   <div>
-                    <label htmlFor={phoneId} className="block text-xs font-medium text-[#F4F5F1] mb-1">
-                      WhatsApp / Mobile Contact Number *
+                    <label className="block text-xs font-medium text-[#F4F5F1] mb-1">
+                      Email Address (Optional)
                     </label>
                     <input
-                      id={phoneId}
-                      required
-                      type="tel"
-                      placeholder="+94 77 000 0000"
+                      type="email"
+                      value={leadEmail}
+                      onChange={(e) => setLeadEmail(e.target.value)}
+                      placeholder="owner@business.lk"
                       className="w-full px-3.5 py-2.5 rounded-lg bg-[#050706] border border-[#26322C] text-sm text-[#F4F5F1] placeholder-[#A5B1AA]/50 focus:outline-none focus:border-[#00C987]"
                     />
                   </div>
@@ -2116,6 +2216,8 @@ export default function LandingPage() {
                       </label>
                       <select
                         id={businessTypeId}
+                        value={leadBusinessType}
+                        onChange={(e) => setLeadBusinessType(e.target.value)}
                         className="w-full px-3 py-2.5 rounded-lg bg-[#050706] border border-[#26322C] text-xs text-[#F4F5F1] focus:outline-none focus:border-[#00C987]"
                       >
                         <option value="retail">Retail & Apparel</option>
@@ -2134,6 +2236,8 @@ export default function LandingPage() {
                       <input
                         id={locationId}
                         type="text"
+                        value={leadLocation}
+                        onChange={(e) => setLeadLocation(e.target.value)}
                         placeholder="e.g. Colombo, Kandy"
                         className="w-full px-3.5 py-2.5 rounded-lg bg-[#050706] border border-[#26322C] text-sm text-[#F4F5F1] placeholder-[#A5B1AA]/50 focus:outline-none focus:border-[#00C987]"
                       />
@@ -2142,9 +2246,10 @@ export default function LandingPage() {
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 rounded-xl font-manrope font-bold text-sm text-[#050706] bg-[#00C987] hover:bg-[#00C987]/90 shadow-lg shadow-[#00C987]/20 transition-all mt-2"
+                    disabled={demoSubmitting}
+                    className="w-full py-3.5 rounded-xl font-manrope font-bold text-sm text-[#050706] bg-[#00C987] hover:bg-[#00C987]/90 shadow-lg shadow-[#00C987]/20 transition-all mt-2 disabled:opacity-50"
                   >
-                    Confirm Demo Request
+                    {demoSubmitting ? "Submitting Request..." : "Confirm Plan / Demo Request"}
                   </button>
                 </form>
               </div>

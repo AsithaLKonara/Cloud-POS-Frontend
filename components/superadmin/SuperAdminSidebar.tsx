@@ -36,6 +36,7 @@ interface SuperAdminSidebarProps {
   isOpen?: boolean;
   setIsOpen?: (open: boolean) => void;
   tenantCount?: number;
+  pendingRequestCount?: number;
 }
 
 export default function SuperAdminSidebar({
@@ -44,6 +45,7 @@ export default function SuperAdminSidebar({
   isOpen = true,
   setIsOpen,
   tenantCount = 0,
+  pendingRequestCount = 0,
 }: SuperAdminSidebarProps) {
   const { user, logout } = useAuthStore();
   const [showPromoCard, setShowPromoCard] = useState(true);
@@ -222,6 +224,28 @@ export default function SuperAdminSidebar({
           >
             <CreditCard size={15} className={activeTab === "subscriptions" ? "text-white" : "text-zinc-500"} />
             <span>Subscriptions (LKR)</span>
+          </button>
+          )}
+
+          {matchesSearch("Plan & Demo Requests", "leads", "upgrade", "request", "demo") && (
+          <button
+            data-testid="tab-plan-requests"
+            onClick={() => setActiveTab("plan-requests")}
+            className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+              activeTab === "plan-requests"
+                ? "bg-[#181A1D] text-white border border-[#2B3037] shadow-sm font-semibold"
+                : "text-zinc-400 hover:text-zinc-200 hover:bg-[#131518]"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Sparkles size={15} className={activeTab === "plan-requests" ? "text-emerald-400" : "text-zinc-500"} />
+              <span>Plan &amp; Demo Requests</span>
+            </div>
+            {pendingRequestCount > 0 && (
+              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold">
+                {pendingRequestCount}
+              </span>
+            )}
           </button>
           )}
 

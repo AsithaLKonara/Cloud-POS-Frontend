@@ -28,6 +28,8 @@ import SuperAdminAnnouncements from "@/components/superadmin/SuperAdminAnnouncem
 import SuperAdminDisasterRecovery from "@/components/superadmin/SuperAdminDisasterRecovery";
 import SuperAdminWhatsAppHub from "@/components/superadmin/SuperAdminWhatsAppHub";
 import SuperAdminSupportHelpdesk from "@/components/superadmin/SuperAdminSupportHelpdesk";
+import { SuperAdminPlanRequests } from "@/components/superadmin/SuperAdminPlanRequests";
+import { subscriptionService, PlanRequestRecord } from "@/services/subscription.service";
 import {
   SalesPerformanceChart,
   RevenueBreakdownChart,
@@ -75,6 +77,7 @@ export default function SuperAdminDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [recentErrors, setRecentErrors] = useState<SystemErrorLogItem[]>([]);
+  const [planRequests, setPlanRequests] = useState<PlanRequestRecord[]>([]);
   const [backupLoading, setBackupLoading] = useState(false);
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
 
@@ -170,7 +173,7 @@ export default function SuperAdminDashboard() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [kpiRes, finRes, tenantsRes, telemRes, monthlyRes, breakdownRes, outletsRes] = await Promise.all([
+      const [kpiRes, finRes, tenantsRes, telemRes, monthlyRes, breakdownRes, outletsRes, requestsRes] = await Promise.all([
         superAdminService.getKPIs().catch(() => null),
         superAdminService.getFinancials().catch(() => null),
         superAdminService.getTenants().catch(() => []),
@@ -178,6 +181,7 @@ export default function SuperAdminDashboard() {
         superAdminService.getMonthlyAnalytics().catch(() => null),
         superAdminService.getRevenueBreakdown().catch(() => null),
         superAdminService.getTopOutlets(5).catch(() => []),
+        subscriptionService.getPlanRequests().catch(() => []),
       ]);
 
       if (kpiRes) setKpis(kpiRes);
@@ -187,6 +191,7 @@ export default function SuperAdminDashboard() {
       if (monthlyRes) setMonthlyAnalytics(monthlyRes);
       if (breakdownRes) setBreakdown(breakdownRes);
       if (outletsRes) setTopOutlets(outletsRes);
+      if (requestsRes) setPlanRequests(requestsRes);
 
       // Load recent system errors for in-VPS telemetry
       try {
@@ -518,6 +523,7 @@ export default function SuperAdminDashboard() {
           isOpen={sidebarOpen}
           setIsOpen={setSidebarOpen}
           tenantCount={kpis?.totalTenants ?? tenants.length}
+          pendingRequestCount={planRequests.filter((r) => r.status === "PENDING").length}
         />
 
         {/* Main Viewport */}
@@ -1677,6 +1683,45 @@ export default function SuperAdminDashboard() {
             {activeTab === "support-tickets" && (
               <div className="space-y-6 animate-fade-in">
                 <SuperAdminSupportHelpdesk />
+              </div>
+            )}
+
+            {/* =========================================================================
+                TAB 13: PLAN & DEMO REQUESTS TRIAGE
+                ========================================================================= */}
+            {activeTab === "plan-requests" && (
+              <div className="space-y-6 animate-fade-in">
+                <SuperAdminPlanRequests
+                  onRefreshParent={loadData}
+                  onProvisionLead={(req) => {
+                    const slugBase = (req.businessName || req.name || "")
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, "-")
+                      .replace(/^-+|-+$/g, "");
+                    const bTypeRaw = (req.businessType || "RETAIL").toUpperCase();
+                    const mappedType =
+                      bTypeRaw.includes("RESTAURANT")
+                        ? "RESTAURANT_CAFE"
+                        : bTypeRaw.includes("PHARM")
+                          ? "PHARMACY_CLINIC"
+                          : bTypeRaw.includes("SALON")
+                            ? "SALON_SPA"
+                            : bTypeRaw.includes("WHOLESALE")
+                              ? "WHOLESALE_DISTRIBUTION"
+                              : "RETAIL";
+                    setProvisionData({
+                      businessName: req.businessName || `${req.name}'s Store`,
+                      slug: slugBase,
+                      businessType: mappedType,
+                      adminEmail: req.email || "",
+                      adminPassword: "Password@123",
+                      adminFullName: req.name,
+                      initialBranchName: req.location ? `Main Branch - ${req.location}` : "",
+                      subscriptionTier: req.requestedPlanKey || "STARTER",
+                    });
+                    setIsProvisionOpen(true);
+                  }}
+                />
               </div>
             )}
           </main>

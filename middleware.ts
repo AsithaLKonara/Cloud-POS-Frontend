@@ -76,7 +76,13 @@ export function middleware(request: NextRequest) {
 
     // Role-based route guard
     const isCashier = roles.includes("CASHIER") || roles.includes("POSOPERATOR");
-    const isAdmin = roles.includes("SUPERADMIN") || roles.includes("ADMIN") || roles.includes("TENANTADMIN") || roles.includes("SYSTEMOWNER");
+    const isAdmin =
+      roles.includes("SUPERPLATFORMADMIN") ||
+      roles.includes("PLATFORMADMIN") ||
+      roles.includes("SUPERADMIN") ||
+      roles.includes("ADMIN") ||
+      roles.includes("TENANTADMIN") ||
+      roles.includes("SYSTEMOWNER");
     const isBranchManager = (roles.includes("BRANCHMANAGER") || roles.includes("BRANCHADMIN")) && !isAdmin;
 
     // Cashiers attempting to access Admin dashboard get redirected to POS
@@ -87,7 +93,11 @@ export function middleware(request: NextRequest) {
 
   // 2. Authenticated user visiting /login
   if (isAuthRoute && token && !isExpired) {
-    const isSuperAdmin = roles.includes("SUPERADMIN") || roles.includes("SYSTEMOWNER");
+    const isSuperAdmin =
+      roles.includes("SUPERPLATFORMADMIN") ||
+      roles.includes("PLATFORMADMIN") ||
+      roles.includes("SUPERADMIN") ||
+      roles.includes("SYSTEMOWNER");
     const isAdmin = roles.includes("ADMIN") || roles.includes("TENANTADMIN");
     const isCashier = roles.includes("CASHIER") || roles.includes("POSOPERATOR");
     const isBranchManager = (roles.includes("BRANCHMANAGER") || roles.includes("BRANCHADMIN")) && !isAdmin && !isSuperAdmin;

@@ -144,4 +144,86 @@ export const subscriptionService = {
     const { data } = await api.get<{ success: boolean; data: TenantSubscriptionStatus }>(`/subscriptions/tenants/${tenantId}/status`);
     return data.data;
   },
+
+  /**
+   * Public: Submit a plan or live demo request from landing page
+   */
+  async submitPublicPlanRequest(payload: {
+    requestedPlanKey: string;
+    billingCycle?: 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
+    name: string;
+    businessName?: string;
+    phone: string;
+    email?: string;
+    businessType?: string;
+    location?: string;
+    notes?: string;
+  }): Promise<PlanRequestRecord> {
+    const { data } = await api.post<{ success: boolean; data: PlanRequestRecord }>('/subscriptions/plan-requests', payload);
+    return data.data;
+  },
+
+  /**
+   * Tenant Admin: Request a plan upgrade or tier change
+   */
+  async requestTenantPlanChange(
+    tenantId: string,
+    payload: {
+      requestedPlanKey: string;
+      billingCycle?: 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
+      phone: string;
+      name?: string;
+      notes?: string;
+    }
+  ): Promise<PlanRequestRecord> {
+    const { data } = await api.post<{ success: boolean; data: PlanRequestRecord }>(
+      `/subscriptions/tenants/${tenantId}/request-plan`,
+      payload
+    );
+    return data.data;
+  },
+
+  /**
+   * Super Admin: Fetch all incoming plan & demo requests
+   */
+  async getPlanRequests(): Promise<PlanRequestRecord[]> {
+    const { data } = await api.get<{ success: boolean; data: PlanRequestRecord[] }>('/subscriptions/plan-requests');
+    return data.data || [];
+  },
+
+  /**
+   * Super Admin: Update a plan request status
+   */
+  async updatePlanRequestStatus(
+    requestId: string,
+    status: 'PENDING' | 'CONTACTED' | 'APPROVED' | 'DISMISSED',
+    adminNote?: string
+  ): Promise<PlanRequestRecord> {
+    const { data } = await api.patch<{ success: boolean; data: PlanRequestRecord }>(
+      `/subscriptions/plan-requests/${requestId}`,
+      { status, adminNote }
+    );
+    return data.data;
+  },
 };
+
+export interface PlanRequestRecord {
+  id: string;
+  source: 'LANDING_PAGE' | 'TENANT_UPGRADE';
+  status: 'PENDING' | 'CONTACTED' | 'APPROVED' | 'DISMISSED';
+  requestedPlanKey: string;
+  billingCycle: 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
+  name: string;
+  businessName?: string | null;
+  phone: string;
+  email?: string | null;
+  businessType?: string | null;
+  location?: string | null;
+  notes?: string | null;
+  tenantId?: string | null;
+  tenantName?: string | null;
+  currentTier?: string | null;
+  adminNote?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

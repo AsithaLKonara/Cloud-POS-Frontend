@@ -22,11 +22,17 @@ import {
   DollarSign,
 } from "lucide-react";
 import { useCurrentTenant, useUpdateCurrentTenant, useTenantUsage } from "@/hooks/useTenantSettings";
+import { subscriptionService } from "@/services/subscription.service";
 import { toast } from "@/store/toast.store";
 import { SettingsNavTabs } from "@/components/settings/SettingsNavTabs";
 
 export default function TenantSettingsPageClient() {
   const [activeTab, setActiveTab] = useState<"general" | "regional" | "receipts" | "plan" | "integrations">("general");
+  const [reqPlanKey, setReqPlanKey] = useState("GROWTH");
+  const [reqBillingCycle, setReqBillingCycle] = useState<"MONTHLY" | "QUARTERLY" | "ANNUAL">("MONTHLY");
+  const [reqPhone, setReqPhone] = useState("");
+  const [reqNotes, setReqNotes] = useState("");
+  const [reqSubmitting, setReqSubmitting] = useState(false);
 
   const { data: tenant, isLoading, refetch, isFetching } = useCurrentTenant();
   const { data: usage } = useTenantUsage(tenant?.id);
@@ -549,6 +555,94 @@ export default function TenantSettingsPageClient() {
                   </span>
                 </div>
               </div>
+
+              {/* Request Plan Upgrade / Change */}
+              {tenant?.id && (
+                <div className="p-5 rounded-xl bg-background border border-border space-y-4">
+                  <div>
+                    <h4 className="text-sm font-bold text-foreground font-poppins">
+                      Request Plan Upgrade or Change
+                    </h4>
+                    <p className="text-xs text-muted font-inter mt-0.5">
+                      Submit a request to change your subscription package. Our platform team receives it directly in Super Admin and activates your plan.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-muted mb-1">Target Package</label>
+                      <select
+                        value={reqPlanKey}
+                        onChange={(e) => setReqPlanKey(e.target.value)}
+                        className="w-full h-9 px-3 rounded-lg bg-surface border border-border text-xs text-foreground outline-none focus:border-primary"
+                      >
+                        <option value="POS_ESSENTIAL">POS Essential (Rs. 2,490/mo)</option>
+                        <option value="STARTER">Starter Business (Rs. 4,500/mo)</option>
+                        <option value="GROWTH">Growth Store (Rs. 9,500/mo)</option>
+                        <option value="ENTERPRISE">Enterprise Platform (Rs. 18,500+/mo)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-muted mb-1">Billing Cycle</label>
+                      <select
+                        value={reqBillingCycle}
+                        onChange={(e) => setReqBillingCycle(e.target.value as any)}
+                        className="w-full h-9 px-3 rounded-lg bg-surface border border-border text-xs text-foreground outline-none focus:border-primary"
+                      >
+                        <option value="MONTHLY">Monthly</option>
+                        <option value="QUARTERLY">Quarterly (10% Off)</option>
+                        <option value="ANNUAL">Annual (20% Off)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-muted mb-1">WhatsApp / Phone *</label>
+                      <input
+                        type="tel"
+                        value={reqPhone}
+                        onChange={(e) => setReqPhone(e.target.value)}
+                        placeholder="+94 77 000 0000"
+                        className="w-full h-9 px-3 rounded-lg bg-surface border border-border text-xs text-foreground outline-none focus:border-primary"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                    <input
+                      type="text"
+                      value={reqNotes}
+                      onChange={(e) => setReqNotes(e.target.value)}
+                      placeholder="Optional notes (e.g. extra branches needed, headless web API setup)..."
+                      className="flex-1 h-9 px-3 rounded-lg bg-surface border border-border text-xs text-foreground outline-none focus:border-primary"
+                    />
+                    <button
+                      type="button"
+                      disabled={reqSubmitting || !reqPhone.trim()}
+                      onClick={async () => {
+                        setReqSubmitting(true);
+                        try {
+                          await subscriptionService.requestTenantPlanChange(tenant.id, {
+                            requestedPlanKey: reqPlanKey,
+                            billingCycle: reqBillingCycle,
+                            phone: reqPhone.trim(),
+                            notes: reqNotes.trim() || undefined,
+                          });
+                          toast.success(`Request for ${reqPlanKey} submitted to Super Admin!`);
+                          setReqNotes("");
+                        } catch (err: any) {
+                          toast.error(err?.response?.data?.message || err?.message || "Failed to submit request");
+                        } finally {
+                          setReqSubmitting(false);
+                        }
+                      }}
+                      className="h-9 px-5 rounded-lg bg-primary text-white text-xs font-bold hover:opacity-90 disabled:opacity-50 shrink-0"
+                    >
+                      {reqSubmitting ? "Submitting..." : "Submit Plan Request"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
