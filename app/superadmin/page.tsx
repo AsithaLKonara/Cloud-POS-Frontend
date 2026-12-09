@@ -29,6 +29,7 @@ import SuperAdminDisasterRecovery from "@/components/superadmin/SuperAdminDisast
 import SuperAdminWhatsAppHub from "@/components/superadmin/SuperAdminWhatsAppHub";
 import SuperAdminSupportHelpdesk from "@/components/superadmin/SuperAdminSupportHelpdesk";
 import { SuperAdminPlanRequests } from "@/components/superadmin/SuperAdminPlanRequests";
+import { SuperAdminMobileAlertsCard } from "@/components/superadmin/SuperAdminMobileAlertsCard";
 import { subscriptionService, PlanRequestRecord } from "@/services/subscription.service";
 import {
   SalesPerformanceChart,
@@ -220,6 +221,10 @@ export default function SuperAdminDashboard() {
   };
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const urlTab = new URLSearchParams(window.location.search).get("tab");
+      if (urlTab) setActiveTab(urlTab);
+    }
     loadData();
   }, []);
 
@@ -1682,6 +1687,7 @@ export default function SuperAdminDashboard() {
                 ========================================================================= */}
             {activeTab === "support-tickets" && (
               <div className="space-y-6 animate-fade-in">
+                <SuperAdminMobileAlertsCard />
                 <SuperAdminSupportHelpdesk />
               </div>
             )}

@@ -22,6 +22,24 @@ export interface PushSubscriptionPayload {
   };
 }
 
+export interface PlatformAlertConfigResponse {
+  webPushEnabled: boolean;
+  telegramEnabled: boolean;
+  telegramBotToken?: string;
+  telegramChatId?: string;
+  smsEnabled: boolean;
+  adminPhone?: string;
+  webhookEnabled: boolean;
+  webhookUrl?: string;
+  notifyPlanRequests: boolean;
+  notifySupportTickets: boolean;
+  notifyTicketReplies: boolean;
+  hasTelegramToken?: boolean;
+  hasSmsGatewayKey?: boolean;
+  activeMobilePushDevices?: number;
+  vapidConfiguredInEnv?: boolean;
+}
+
 export const notificationsService = {
   async sendBulkSms(payload: BulkSmsPayload) {
     const { data } = await api.post('/notifications/sms/bulk', payload);
@@ -40,6 +58,26 @@ export const notificationsService = {
 
   async subscribePush(payload: PushSubscriptionPayload) {
     const { data } = await api.post('/notifications/push/subscribe', payload);
+    return data;
+  },
+
+  async unsubscribePush(endpoint: string) {
+    const { data } = await api.post('/notifications/push/unsubscribe', { endpoint });
+    return data;
+  },
+
+  async getPlatformAlertConfig(): Promise<PlatformAlertConfigResponse> {
+    const { data } = await api.get('/notifications/platform-alerts/config');
+    return data.data;
+  },
+
+  async updatePlatformAlertConfig(payload: Partial<PlatformAlertConfigResponse>): Promise<PlatformAlertConfigResponse> {
+    const { data } = await api.put('/notifications/platform-alerts/config', payload);
+    return data.data;
+  },
+
+  async sendTestPlatformAlert() {
+    const { data } = await api.post('/notifications/platform-alerts/test');
     return data;
   },
 

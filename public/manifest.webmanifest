@@ -1,0 +1,21 @@
+{
+  "name": "XONIT Platform Admin & POS",
+  "short_name": "XONIT",
+  "description": "XONIT Multi-Tenant SaaS ERP, CRM & POS Platform",
+  "start_url": "/superadmin",
+  "display": "standalone",
+  "background_color": "#090A0C",
+  "theme_color": "#00C987",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -34,6 +34,7 @@ export const metadata: Metadata = {
     default: "XONIT POS | The Universal Multi-Tenant Enterprise Platform",
   },
   description: "Next-generation Universal Multi-Tenant POS, ERP, CRM & P&L Platform for Retail, Restaurants, Salons, Pharmacies, Groceries, Wholesale & Services in Sri Lanka.",
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       { url: "/logo/favicon.png", type: "image/png" },

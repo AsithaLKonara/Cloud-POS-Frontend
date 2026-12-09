@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { subscriptionService, PlanRequestRecord } from "@/services/subscription.service";
 import { superAdminService } from "@/services/superadmin.service";
+import { SuperAdminMobileAlertsCard } from "@/components/superadmin/SuperAdminMobileAlertsCard";
 import { toast } from "@/store/toast.store";
 
 interface SuperAdminPlanRequestsProps {
@@ -110,6 +111,8 @@ export function SuperAdminPlanRequests({
 
   return (
     <div className="space-y-6">
+      <SuperAdminMobileAlertsCard />
+
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
