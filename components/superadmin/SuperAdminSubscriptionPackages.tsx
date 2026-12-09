@@ -45,26 +45,32 @@ interface SuperAdminSubscriptionPackagesProps {
 }
 
 const PRESET_FEATURES = [
-  "Modular Universal POS Terminal",
-  "80mm/58mm Thermal Receipt Printing",
-  "Basic Inventory & Barcodes",
-  "Cash & Card Payment Recording",
-  "14-Day Full Access Trial",
-  "Up to 3 Branches & Multi-Branch Allocations",
-  "Inter-Branch Stock Transfers & In-Transit Auditing",
-  "Restaurant Dining Tables & KOT Routing",
-  "Split Bill Engine (N-Way & By Line Item)",
-  "Customer Credit Accounts & Debt Settlement Ledger",
-  "Full GAAP Canonical P&L Reporting",
-  "LankaQR & Local Fintech Gateways",
-  "Unlimited Branches, Outlets & Terminals",
-  "Unlimited Staff Roles & Granular Permissions",
-  "FEFO / FIFO Batch Lot Tracking & Expiry Alerts",
-  "Moving Weighted Average Cost Purchase Orders",
-  "Digital Scale RS-232 Continuous Integration",
-  "Headless Developer API & Storefront Webhooks",
-  "Custom Courier Webhooks (Koombiyo, PromptX, Domex)",
-  "24/7 Priority SLA & Dedicated Hardware Engineer",
+  "1 Branch",
+  "1–2 Users",
+  "Smart POS & Billing",
+  "Basic Inventory Management",
+  "Sales Reports",
+  "Receipt Printing",
+  "2 Users",
+  "Complete POS Management",
+  "Inventory & Purchasing",
+  "Accounting Fundamentals",
+  "Customer Management",
+  "Up to 3 Branches",
+  "10 Users",
+  "Advanced Inventory & Accounting",
+  "Restaurant KOT & Split Billing",
+  "Credit Ledger",
+  "Payment Gateway Integrations",
+  "Multi-Branch Management",
+  "Unlimited Branches",
+  "Scalable User Management",
+  "Advanced ERP & Accounting",
+  "Batch & Expiry Tracking",
+  "Headless Web APIs & Webhooks",
+  "Courier Integrations",
+  "Priority Support SLA",
+  "Advanced Business Operations",
 ];
 
 export function SuperAdminSubscriptionPackages({
@@ -273,7 +279,7 @@ export function SuperAdminSubscriptionPackages({
 
   // Delete / Archive package
   const handleDeletePlan = async (plan: PlanConfig) => {
-    const isCore = ["STARTER", "GROWTH", "ENTERPRISE"].includes(plan.key);
+    const isCore = ["POS_ESSENTIAL", "STARTER", "GROWTH", "ENTERPRISE"].includes(plan.key);
     const confirmed = await globalDialog.confirm(
       (plan.subscriberCount || 0) > 0
         ? `This package currently has ${plan.subscriberCount} active subscriber(s). It will be safely archived and hidden from new subscribers while maintaining access for existing tenants.`

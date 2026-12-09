@@ -91,7 +91,7 @@ export const subscriptionService = {
   async initiateCheckout(
     tenantId: string,
     payload: {
-      planKey: 'STARTER' | 'GROWTH' | 'ENTERPRISE';
+      planKey: 'POS_ESSENTIAL' | 'STARTER' | 'GROWTH' | 'ENTERPRISE';
       billingCycle: 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
       provider: 'PAYHERE' | 'STRIPE';
       taxRate?: number;
@@ -126,7 +126,7 @@ export const subscriptionService = {
   async activateSubscription(
     tenantId: string,
     payload: {
-      planKey: 'STARTER' | 'GROWTH' | 'ENTERPRISE';
+      planKey: 'POS_ESSENTIAL' | 'STARTER' | 'GROWTH' | 'ENTERPRISE';
       billingCycle: 'MONTHLY' | 'QUARTERLY' | 'ANNUAL';
       customMonthlyPriceLkr?: number;
       paymentReference?: string;

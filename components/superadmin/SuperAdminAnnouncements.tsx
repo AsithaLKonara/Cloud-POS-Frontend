@@ -618,9 +618,10 @@ export default function SuperAdminAnnouncements() {
                     }
                     className="w-full px-3 py-2 rounded-lg bg-[#15171B] border border-[#252930] text-xs text-zinc-200 focus:outline-none focus:border-orange-500"
                   >
-                    <option value="STARTER">Starter Tier Only</option>
-                    <option value="GROWTH">Growth Tier Only</option>
-                    <option value="ENTERPRISE">Enterprise Tier Only</option>
+                    <option value="POS_ESSENTIAL">POS Essential Only</option>
+                    <option value="STARTER">Starter Business Only</option>
+                    <option value="GROWTH">Growth Store Only</option>
+                    <option value="ENTERPRISE">Enterprise Platform Only</option>
                   </select>
                 </div>
               )}

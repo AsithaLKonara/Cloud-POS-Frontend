@@ -1627,45 +1627,45 @@ export default function LandingPage() {
           </div>
 
           {/* Pricing Cards Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch max-w-6xl mx-auto">
-            {/* Single Store Tier */}
-            <div className="p-8 rounded-2xl bg-[#050706] border border-[#26322C] flex flex-col justify-between hover:border-[#26322C]/90 transition-all">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch max-w-7xl mx-auto">
+            {/* POS Essential Tier */}
+            <div className="p-7 rounded-2xl bg-[#050706] border border-[#26322C] flex flex-col justify-between hover:border-blue-500/40 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="font-manrope font-bold text-base text-[#F4F5F1]">Single Store</span>
-                  <span className="text-[10px] font-ibm px-2.5 py-0.5 rounded bg-[#11211B] text-[#A5B1AA]">
-                    1 Location
+                  <span className="font-manrope font-bold text-base text-blue-400">POS Essential</span>
+                  <span className="text-[10px] font-ibm px-2.5 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                    1 Branch
                   </span>
                 </div>
                 <div className="flex items-baseline gap-1 mb-4">
-                  <span className="text-3xl sm:text-4xl font-mono font-bold text-[#F4F5F1]">
-                    {formatLKR(getPrice(4500))}
+                  <span className="text-3xl font-mono font-bold text-[#F4F5F1]">
+                    {formatLKR(getPrice(2490))}
                   </span>
                   <span className="text-xs text-[#A5B1AA]">/ month</span>
                 </div>
                 <p className="text-xs text-[#A5B1AA] leading-relaxed mb-6">
-                  Perfect for independent retail boutiques, single cafes, neighbourhood pharmacies, and salons.
+                  Perfect for small shops and individual retail businesses.
                 </p>
                 <div className="space-y-3 text-xs text-[#F4F5F1] mb-8">
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>1 Store Branch / Outlet</span>
+                    <span>1 Branch · 1–2 Users</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Up to 2 Cashier & Manager logins</span>
+                    <span>Smart POS &amp; Billing</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>80mm & 58mm Thermal Print Bridge</span>
+                    <span>Basic Inventory Management</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Barcode scanning & product catalogue</span>
+                    <span>Sales Reports</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Free Excel inventory data import</span>
+                    <span>Receipt Printing</span>
                   </div>
                 </div>
               </div>
@@ -1673,55 +1673,104 @@ export default function LandingPage() {
                 onClick={() => setDemoModalOpen(true)}
                 className="w-full py-3 rounded-xl font-manrope font-bold text-xs text-[#F4F5F1] bg-[#11211B] hover:bg-[#11211B]/80 border border-[#26322C] transition-colors"
               >
-                Choose Single Store
+                Choose POS Essential
               </button>
             </div>
 
-            {/* Growing Business Tier (Featured) */}
-            <div className="p-8 rounded-2xl bg-gradient-to-b from-[#11211B]/80 to-[#050706] border-2 border-[#00C987]/60 shadow-2xl shadow-[#00C987]/10 flex flex-col justify-between relative">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#00C987] text-[#050706] font-manrope font-extrabold text-[10px] uppercase tracking-wider shadow">
-                Most Popular in Sri Lanka
-              </div>
+            {/* Starter Business Tier */}
+            <div className="p-7 rounded-2xl bg-[#050706] border border-[#26322C] flex flex-col justify-between hover:border-amber-500/40 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="font-manrope font-bold text-base text-[#00C987]">Growing Business</span>
-                  <span className="text-[10px] font-ibm px-2.5 py-0.5 rounded bg-[#00C987]/20 text-[#00C987]">
-                    Multi-Branch
+                  <span className="font-manrope font-bold text-base text-amber-400">Starter Business</span>
+                  <span className="text-[10px] font-ibm px-2.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                    1 Branch
                   </span>
                 </div>
                 <div className="flex items-baseline gap-1 mb-4">
-                  <span className="text-3xl sm:text-4xl font-mono font-bold text-[#F4F5F1]">
+                  <span className="text-3xl font-mono font-bold text-[#F4F5F1]">
+                    {formatLKR(getPrice(4500))}
+                  </span>
+                  <span className="text-xs text-[#A5B1AA]">/ month</span>
+                </div>
+                <p className="text-xs text-[#A5B1AA] leading-relaxed mb-6">
+                  Perfect for businesses ready to move beyond basic billing.
+                </p>
+                <div className="space-y-3 text-xs text-[#F4F5F1] mb-8">
+                  <div className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-[#00C987] shrink-0" />
+                    <span>1 Branch · 2 Users</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-[#00C987] shrink-0" />
+                    <span>Complete POS Management</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-[#00C987] shrink-0" />
+                    <span>Inventory &amp; Purchasing</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-[#00C987] shrink-0" />
+                    <span>Accounting Fundamentals</span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <Check className="w-4 h-4 text-[#00C987] shrink-0" />
+                    <span>Customer Management</span>
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setDemoModalOpen(true)}
+                className="w-full py-3 rounded-xl font-manrope font-bold text-xs text-[#F4F5F1] bg-[#11211B] hover:bg-[#11211B]/80 border border-[#26322C] transition-colors"
+              >
+                Choose Starter Business
+              </button>
+            </div>
+
+            {/* Growth Store Tier (Featured) */}
+            <div className="p-7 rounded-2xl bg-gradient-to-b from-[#11211B]/80 to-[#050706] border-2 border-[#00C987]/60 shadow-2xl shadow-[#00C987]/10 flex flex-col justify-between relative">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#00C987] text-[#050706] font-manrope font-extrabold text-[10px] uppercase tracking-wider shadow whitespace-nowrap">
+                Most Popular
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="font-manrope font-bold text-base text-[#00C987]">Growth Store</span>
+                  <span className="text-[10px] font-ibm px-2.5 py-0.5 rounded bg-[#00C987]/20 text-[#00C987]">
+                    Up to 3 Branches
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-1 mb-4">
+                  <span className="text-3xl font-mono font-bold text-[#F4F5F1]">
                     {formatLKR(getPrice(9500))}
                   </span>
                   <span className="text-xs text-[#A5B1AA]">/ month</span>
                 </div>
                 <p className="text-xs text-[#A5B1AA] leading-relaxed mb-6">
-                  For growing businesses expanding across 2-3 outlets requiring live inventory transfers and consolidated reporting.
+                  Perfect for growing businesses and multi-branch operations.
                 </p>
                 <div className="space-y-3 text-xs text-[#F4F5F1] mb-8">
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Up to 3 Branches included</span>
+                    <span>Up to 3 Branches · 10 Users</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Up to 10 Cashier & Staff logins</span>
+                    <span>Advanced Inventory &amp; Accounting</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Inter-branch stock transfer requests</span>
+                    <span>Restaurant KOT &amp; Split Billing</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>KOT restaurant routing or FEFO batch control</span>
+                    <span>Credit Ledger</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Customer credit accounts & statements</span>
+                    <span>Payment Gateway Integrations</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Realtime GAAP gross margin P&L reporting</span>
+                    <span>Multi-Branch Management</span>
                   </div>
                 </div>
               </div>
@@ -1729,48 +1778,48 @@ export default function LandingPage() {
                 onClick={() => setDemoModalOpen(true)}
                 className="w-full py-3.5 rounded-xl font-manrope font-bold text-xs text-[#050706] bg-[#00C987] hover:bg-[#00C987]/90 shadow-lg shadow-[#00C987]/20 transition-all"
               >
-                Start with Growing Business
+                Choose Growth Store
               </button>
             </div>
 
             {/* Enterprise Tier */}
-            <div className="p-8 rounded-2xl bg-[#050706] border border-[#26322C] flex flex-col justify-between hover:border-[#26322C]/90 transition-all">
+            <div className="p-7 rounded-2xl bg-[#050706] border border-[#26322C] flex flex-col justify-between hover:border-purple-500/40 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="font-manrope font-bold text-base text-[#F4F5F1]">Multi-Branch & Enterprise</span>
-                  <span className="text-[10px] font-ibm px-2.5 py-0.5 rounded bg-[#11211B] text-[#A5B1AA]">
+                  <span className="font-manrope font-bold text-base text-purple-400">Enterprise Platform</span>
+                  <span className="text-[10px] font-ibm px-2.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">
                     Unlimited
                   </span>
                 </div>
                 <div className="flex items-baseline gap-1 mb-4">
-                  <span className="text-3xl sm:text-4xl font-mono font-bold text-[#F4F5F1]">
-                    {formatLKR(getPrice(18500))}
+                  <span className="text-3xl font-mono font-bold text-[#F4F5F1]">
+                    {formatLKR(getPrice(18500))}+
                   </span>
                   <span className="text-xs text-[#A5B1AA]">/ month</span>
                 </div>
                 <p className="text-xs text-[#A5B1AA] leading-relaxed mb-6">
-                  Wholesale distributors, retail supermarket networks, and pharmacy chains with dedicated hardware fleets.
+                  Advanced Business Operations for multi-branch chains &amp; omnichannel networks.
                 </p>
                 <div className="space-y-3 text-xs text-[#F4F5F1] mb-8">
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Unlimited Branches & POS Terminals</span>
+                    <span>Unlimited Branches &amp; Scalable Users</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Unlimited staff roles & granular permission levels</span>
+                    <span>Advanced ERP &amp; Accounting</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Purchase order approvals & supplier ledgers</span>
+                    <span>Batch &amp; Expiry Tracking</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>Custom payment gateway webhooks & ERP sync</span>
+                    <span>Headless Web APIs &amp; Webhooks</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Check className="w-4 h-4 text-[#00C987] shrink-0" />
-                    <span>24/7 Priority telephone & WhatsApp support</span>
+                    <span>Courier Integrations &amp; Priority SLA</span>
                   </div>
                 </div>
               </div>

@@ -51,18 +51,21 @@ interface NavItem {
   icon: any;
   href: string;
   permission?: string | string[];
-  requiredTier?: "STARTER" | "GROWTH" | "ENTERPRISE";
+  requiredTier?: "POS_ESSENTIAL" | "STARTER" | "GROWTH" | "ENTERPRISE";
   featureKey?: string;
   keywords?: string[];
 }
 
 const TIER_ORDER: Record<string, number> = {
-  FREE_TRIAL: 0,
-  STARTER: 1,
-  STANDARD: 2,
-  GROWTH: 2,
-  PROFESSIONAL: 2,
-  ENTERPRISE: 3,
+  FREE_TRIAL: 1,
+  POS_ESSENTIAL: 1,
+  ESSENTIAL: 1,
+  STARTER: 2,
+  STANDARD: 3,
+  GROWTH: 3,
+  PRO: 3,
+  PROFESSIONAL: 3,
+  ENTERPRISE: 4,
 };
 
 const isTierMet = (currentTier: string | undefined, requiredTier: string | undefined): boolean => {
@@ -132,9 +135,9 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
           ? [{ name: "Branch Dashboard", icon: LayoutDashboard, href: "/branch-admin", permission: "pos:sales_mode", keywords: ["home", "kpi", "overview", "branch"] }]
           : [{ name: "Executive Dashboard", icon: LayoutDashboard, href: "/admin", permission: "reports:view_financial", keywords: ["home", "kpi", "overview", "summary"] }]
         ),
-        { name: "Executive P&L Statement", icon: BarChart3, href: "/admin/reports/pnl", permission: "reports:view_financial", keywords: ["profit", "loss", "income", "expenses", "revenue"] },
+        { name: "Executive P&L Statement", icon: BarChart3, href: "/admin/reports/pnl", permission: "reports:view_financial", requiredTier: "STARTER", featureKey: "ACCOUNTING_FUNDAMENTALS", keywords: ["profit", "loss", "income", "expenses", "revenue"] },
         { name: "Analytics & Reports", icon: FileText, href: "/admin/reports", permission: ["reports:view_dashboard", "reports:view_financial"], keywords: ["charts", "sales", "export", "bi"] },
-        { name: "AI Support Copilot", icon: Sparkles, href: "/admin/ai-assistant", permission: ["reports:view_dashboard", "system:platform_settings"], featureKey: "GEMINI_AI_COPILOT", keywords: ["gemini", "assistant", "rag", "chat"] },
+        { name: "AI Support Copilot", icon: Sparkles, href: "/admin/ai-assistant", permission: ["reports:view_dashboard", "system:platform_settings"], requiredTier: "ENTERPRISE", featureKey: "GEMINI_AI_COPILOT", keywords: ["gemini", "assistant", "rag", "chat"] },
       ],
     },
     {
@@ -175,9 +178,9 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
     {
       label: "CRM & Accounts",
       items: [
-        { name: "Customers & Accounts", icon: Users, href: "/admin/customers", permission: "customers:view", keywords: ["clients", "loyalty", "credit", "directory"] },
-        { name: "WhatsApp CRM Inbox", icon: MessageSquare, href: "/admin/crm/inbox", permission: "customers:view", keywords: ["chat", "messages", "campaigns", "meta"] },
-        { name: "Warranty & Repairs", icon: ShieldCheck, href: "/admin/warranty", permission: "orders:view", keywords: ["claims", "serial", "service", "job sheet"] },
+        { name: "Customers & Accounts", icon: Users, href: "/admin/customers", permission: "customers:view", requiredTier: "STARTER", featureKey: "CUSTOMER_CRM", keywords: ["clients", "loyalty", "credit", "directory"] },
+        { name: "WhatsApp CRM Inbox", icon: MessageSquare, href: "/admin/crm/inbox", permission: "customers:view", requiredTier: "STARTER", featureKey: "CUSTOMER_CRM", keywords: ["chat", "messages", "campaigns", "meta"] },
+        { name: "Warranty & Repairs", icon: ShieldCheck, href: "/admin/warranty", permission: "orders:view", requiredTier: "STARTER", featureKey: "CUSTOMER_CRM", keywords: ["claims", "serial", "service", "job sheet"] },
         { name: "Support & Helpdesk", icon: LifeBuoy, href: "/admin/support", keywords: ["tickets", "issues", "sla", "help"] },
       ],
     },
@@ -454,7 +457,7 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
                       <span className="font-inter truncate flex-1">{item.name}</span>
 
                       {/* SaaS Plan Tier Badge */}
-                      {item.requiredTier && item.requiredTier !== "STARTER" && (
+                      {item.requiredTier && item.requiredTier !== "POS_ESSENTIAL" && (
                         <span
                           className={`text-[8px] font-mono font-bold px-1.5 py-0.2 rounded uppercase tracking-wider shrink-0 ${
                             tierUnlocked
@@ -464,7 +467,7 @@ export default function Sidebar({ isOpen, setIsOpen, session }: { isOpen?: boole
                           title={`Requires ${item.requiredTier} Plan`}
                         >
                           {!tierUnlocked && <Lock size={8} className="shrink-0" />}
-                          {item.requiredTier === "ENTERPRISE" ? "ENT" : "PRO"}
+                          {item.requiredTier === "ENTERPRISE" ? "ENT" : item.requiredTier === "GROWTH" ? "PRO" : "STR"}
                         </span>
                       )}
                     </Link>

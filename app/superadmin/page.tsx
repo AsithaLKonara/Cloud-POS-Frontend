@@ -95,6 +95,7 @@ export default function SuperAdminDashboard() {
   const [newPlanPrice, setNewPlanPrice] = useState("4500");
   const [priceUpdating, setPriceUpdating] = useState(false);
   const [planOverrides, setPlanOverrides] = useState<Record<string, number>>({
+    POS_ESSENTIAL: 2490,
     STARTER: 4500,
     GROWTH: 9500,
     PRO: 9500,
@@ -1840,9 +1841,10 @@ export default function SuperAdminDashboard() {
                     }
                     className="w-full h-9 px-2.5 rounded-lg bg-[#181A1D] border border-[#2B3037] text-xs text-white focus:outline-none focus:border-zinc-400 cursor-pointer"
                   >
-                    <option value="STARTER">Starter (Rs. 4,500/mo)</option>
-                    <option value="GROWTH">Growth (Rs. 9,500/mo)</option>
-                    <option value="ENTERPRISE">Enterprise (Rs. 18,500/mo)</option>
+                    <option value="POS_ESSENTIAL">POS Essential (Rs. 2,490/mo)</option>
+                    <option value="STARTER">Starter Business (Rs. 4,500/mo)</option>
+                    <option value="GROWTH">Growth Store (Rs. 9,500/mo)</option>
+                    <option value="ENTERPRISE">Enterprise Platform (Rs. 18,500+/mo)</option>
                   </select>
                 </div>
               </div>
@@ -2120,6 +2122,7 @@ export default function SuperAdminDashboard() {
                     }
                     className="w-full h-9 px-2.5 rounded-lg bg-[#181A1D] border border-[#2B3037] text-xs text-white font-mono focus:outline-none focus:border-zinc-400"
                   >
+                    <option value="POS_ESSENTIAL">POS_ESSENTIAL</option>
                     <option value="STARTER">STARTER</option>
                     <option value="GROWTH">GROWTH</option>
                     <option value="PRO">PRO</option>

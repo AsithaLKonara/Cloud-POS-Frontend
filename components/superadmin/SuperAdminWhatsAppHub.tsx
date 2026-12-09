@@ -669,9 +669,11 @@ export default function SuperAdminWhatsAppHub() {
                   className="w-full px-3.5 py-2 text-xs rounded-xl border border-[#2B3037] bg-[#181B20] text-zinc-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 >
                   <option value="ALL">All Active Tenants ({tenants.length} merchants)</option>
-                  <option value="ENTERPRISE">Enterprise Tenants Only</option>
-                  <option value="PRO">Pro & Growth Tenants</option>
-                  <option value="STARTER">Starter Tier Merchants</option>
+                  <option value="ENTERPRISE">Enterprise Platform Only</option>
+                  <option value="GROWTH">Growth Store Tenants</option>
+                  <option value="PRO">Pro &amp; Growth Tenants</option>
+                  <option value="STARTER">Starter Business Merchants</option>
+                  <option value="POS_ESSENTIAL">POS Essential Merchants</option>
                 </select>
               </div>
 

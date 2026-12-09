@@ -26,7 +26,7 @@ export interface GlobalFeatureFlag {
   name: string;
   description: string;
   category: string;
-  minTier: 'STARTER' | 'GROWTH' | 'ENTERPRISE';
+  minTier: 'POS_ESSENTIAL' | 'STARTER' | 'GROWTH' | 'ENTERPRISE';
   defaultEnabled: boolean;
   isGloballyEnabled: boolean;
   settingKey: string;
@@ -38,7 +38,7 @@ export interface TenantEntitlementItem {
   name: string;
   description: string;
   category: string;
-  minTier: 'STARTER' | 'GROWTH' | 'ENTERPRISE';
+  minTier: 'POS_ESSENTIAL' | 'STARTER' | 'GROWTH' | 'ENTERPRISE';
   isGloballyEnabled: boolean;
   override: boolean | null;
   tierIncluded: boolean;
@@ -131,7 +131,7 @@ export interface BroadcastAnnouncement {
   message: string;
   type: 'INFO' | 'MAINTENANCE' | 'CRITICAL_ALERT' | 'NEW_FEATURE';
   targetAudience: 'ALL_TENANTS' | 'TIER_SPECIFIC' | 'BUSINESS_TYPE';
-  targetTier?: 'STARTER' | 'GROWTH' | 'ENTERPRISE';
+  targetTier?: 'POS_ESSENTIAL' | 'STARTER' | 'GROWTH' | 'ENTERPRISE';
   targetBusinessType?: string;
   isSticky: boolean;
   isActive: boolean;

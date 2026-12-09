@@ -6,7 +6,7 @@ export interface TenantSummary {
   slug: string;
   businessType: 'RETAIL' | 'RESTAURANT_CAFE' | 'SALON_SPA' | 'PHARMACY_CLINIC' | 'GROCERY_SUPERMARKET' | 'AUTOMOTIVE_SERVICES' | 'WHOLESALE_DISTRIBUTION' | 'GENERAL_SERVICES';
   status: 'ACTIVE' | 'SUSPENDED' | 'TRIAL' | 'CANCELLED';
-  subscriptionTier: 'FREE_TRIAL' | 'STARTER' | 'STANDARD' | 'PROFESSIONAL' | 'ENTERPRISE';
+  subscriptionTier: 'FREE_TRIAL' | 'POS_ESSENTIAL' | 'STARTER' | 'STANDARD' | 'GROWTH' | 'PRO' | 'PROFESSIONAL' | 'ENTERPRISE';
   maxBranches: number;
   maxUsers: number;
   currency: string;

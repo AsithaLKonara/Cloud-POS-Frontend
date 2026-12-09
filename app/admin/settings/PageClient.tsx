@@ -524,10 +524,22 @@ export default function TenantSettingsPageClient() {
                 <div>
                   <span className="text-[10px] font-mono font-bold text-muted uppercase tracking-wider">Active Tier</span>
                   <h4 className="text-base font-bold text-foreground font-poppins mt-0.5">
-                    {tenant?.subscriptionTier || "STANDARD"} Enterprise POS
+                    {tenant?.subscriptionTier === "POS_ESSENTIAL"
+                      ? "POS Essential (Rs. 2,490/mo)"
+                      : tenant?.subscriptionTier === "STARTER"
+                        ? "Starter Business (Rs. 4,500/mo)"
+                        : tenant?.subscriptionTier === "GROWTH" || tenant?.subscriptionTier === "PRO"
+                          ? "Growth Store (Rs. 9,500/mo)"
+                          : `${tenant?.subscriptionTier || "ENTERPRISE"} Platform`}
                   </h4>
                   <p className="text-xs text-muted font-inter mt-0.5">
-                    Includes real-time consolidated multi-branch inventory, zero-click thermal printing, and executive P&L ledger.
+                    {tenant?.subscriptionTier === "POS_ESSENTIAL"
+                      ? "Includes Smart POS & billing, basic inventory management, sales reports, and thermal receipt printing."
+                      : tenant?.subscriptionTier === "STARTER"
+                        ? "Includes complete POS management, inventory & purchasing, accounting fundamentals, and customer CRM."
+                        : tenant?.subscriptionTier === "GROWTH" || tenant?.subscriptionTier === "PRO"
+                          ? "Includes up to 3 branches, advanced ERP & accounting, KOT & split billing, credit ledger, and payment gateways."
+                          : "Includes unlimited branches, batch & expiry tracking, headless Web APIs, courier integrations, and priority SLA."}
                   </p>
                 </div>
 
