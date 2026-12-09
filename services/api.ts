@@ -46,8 +46,17 @@ api.interceptors.request.use(
       // the response interceptor handles the retry below.
     }
 
-    // Attach multi-tenant header if active
-    if (typeof window !== "undefined") {
+    // Attach multi-tenant header if active (never attach stale tenant headers on auth/login routes)
+    const requestUrl = String(config.url || "");
+    const isAuthOrPublicEndpoint =
+      requestUrl.includes("/auth/login") ||
+      requestUrl.includes("/auth/register") ||
+      requestUrl.includes("/auth/forgot-password") ||
+      requestUrl.includes("/auth/reset-password") ||
+      requestUrl.includes("/auth/csrf") ||
+      requestUrl.includes("/subscriptions/plan-requests");
+
+    if (typeof window !== "undefined" && !isAuthOrPublicEndpoint) {
       const activeTenant = localStorage.getItem("laural_tenant_id") || localStorage.getItem("active_tenant_id");
       const activeTenantSlug = localStorage.getItem("laural_tenant_slug") || localStorage.getItem("active_tenant_slug");
       if (activeTenant && !config.headers["x-tenant-id"]) {

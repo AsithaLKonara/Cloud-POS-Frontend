@@ -58,7 +58,7 @@ const DEV_ACCOUNTS: MultiTenantDevAccount[] = [
     badgeBg: "bg-[#00C987]/10",
     badgeBorder: "border-[#00C987]/30",
     email: "admin@xonit.space",
-    tenantSlug: "xonit-platform",
+    tenantSlug: "",
     businessType: "Global Platform Control",
     scope: "All Tenants & Billing Control",
     icon: Sparkles,
@@ -153,9 +153,7 @@ export default function LoginPage() {
   const handleSelectAccount = (account: MultiTenantDevAccount) => {
     setValue("email", account.email, { shouldValidate: true });
     setValue("password", account.defaultPassword || "Password@123", { shouldValidate: true });
-    if (account.tenantSlug) {
-      setValue("tenantSlug", account.tenantSlug);
-    }
+    setValue("tenantSlug", account.tenantSlug || "");
     setSelectedEmail(account.email);
     setError(null);
   };
@@ -175,7 +173,13 @@ export default function LoginPage() {
 
       const roles = (result.user.roles || []).map((r: string) => r.toUpperCase().replace(/[\s_]/g, ""));
       let target = "/admin";
-      if (roles.includes("SUPERADMIN") || roles.includes("SYSTEMOWNER") || result.user.email === "admin@xonit.space") {
+      if (
+        roles.includes("SUPERPLATFORMADMIN") ||
+        roles.includes("PLATFORMADMIN") ||
+        roles.includes("SUPERADMIN") ||
+        roles.includes("SYSTEMOWNER") ||
+        result.user.email === "admin@xonit.space"
+      ) {
         target = "/superadmin";
       } else if (roles.includes("TENANTADMIN") || roles.includes("ADMIN") || roles.includes("STOREOWNER") || roles.includes("BUSINESSOWNER")) {
         target = "/admin";
@@ -412,6 +416,9 @@ export default function LoginPage() {
                 </div>
                 <input
                   type="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="e.g. colombo-central or velvet-threads"
                   {...register("tenantSlug")}
                   className="w-full h-11 pl-10 pr-4 bg-[#0B100F] border border-[#26322C] rounded-xl text-sm text-[#F4F5F1] placeholder-[#A5B1AA]/40 focus:outline-none focus:border-[#00C987] focus:ring-1 focus:ring-[#00C987] transition-all"
@@ -430,6 +437,9 @@ export default function LoginPage() {
                 </div>
                 <input
                   type="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="staff@xonit.space"
                   {...register("email")}
                   className={`w-full h-11 pl-10 pr-4 bg-[#0B100F] border ${

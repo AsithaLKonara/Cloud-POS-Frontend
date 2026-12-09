@@ -25,7 +25,7 @@ function extractSubdomain(hostHeader: string | null): string | null {
     return parts[0];
   }
   if (parts.length >= 3) {
-    const reserved = ['www', 'app', 'api', 'admin', 'pos', 'platform'];
+    const reserved = ['www', 'app', 'api', 'admin', 'pos', 'platform', 'erp'];
     if (!reserved.includes(parts[0])) {
       return parts[0];
     }

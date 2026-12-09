@@ -61,7 +61,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (payload: LoginPayload) => {
     set({ isLoading: true });
     try {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("laural_tenant_id");
+        localStorage.removeItem("active_tenant_id");
+        localStorage.removeItem("laural_tenant_slug");
+        localStorage.removeItem("active_tenant_slug");
+      }
       const data = await authService.login(payload);
+      if (typeof window !== "undefined") {
+        if (data.user?.tenantId) {
+          localStorage.setItem("laural_tenant_id", data.user.tenantId);
+        }
+        if (data.user?.tenant?.slug) {
+          localStorage.setItem("laural_tenant_slug", data.user.tenant.slug);
+        }
+      }
       if (typeof window !== "undefined" && data.accessToken) {
         document.cookie = `laural_access_token=${data.accessToken}; path=/; max-age=3600; SameSite=Lax`;
         if (data.refreshToken) {
@@ -119,6 +133,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         document.cookie = "laural_access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
         document.cookie = "laural_refresh_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
         document.cookie = "laural_role=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
+        document.cookie = "x_tenant_slug=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;";
       }
 
       set({
